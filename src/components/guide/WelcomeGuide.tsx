@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { Compass, Play } from 'lucide-react';
 import { omniEngine } from '../../ai/omniEngine';
-import { kokoroEngine } from '../../ai/kokoroEngine';
+import { lightVoice } from '../../ai/lightVoice';
 import { brainRouter } from '../../ai/brainRouter';
 import { seloToolHost } from '../../api/seloToolRegistry';
 import { appControls } from '../../app/uiControl';
@@ -35,7 +35,7 @@ function useProgress(subscribe: (fn: (p: ModelProgress) => void) => () => void, 
 }
 
 const subscribeOmni = (fn: (p: ModelProgress) => void) => omniEngine.subscribe(fn);
-const subscribeKokoro = (fn: (p: ModelProgress) => void) => kokoroEngine.subscribe(fn);
+const subscribeLight = (fn: (p: ModelProgress) => void) => lightVoice.subscribe(fn);
 
 function StatusPill({ label, p }: { label: string; p: ModelProgress }) {
   const ready = p.status === 'ready';
@@ -50,7 +50,7 @@ function StatusPill({ label, p }: { label: string; p: ModelProgress }) {
 
 export function WelcomeGuide({ onNext }: { onNext: () => void }) {
   const omni = useProgress(subscribeOmni, () => omniEngine.progress);
-  const light = useProgress(subscribeKokoro, () => kokoroEngine.getProgress());
+  const light = useProgress(subscribeLight, () => lightVoice.getProgress());
   const [tourError, setTourError] = useState('');
   const tour = GUIDED_TOURS[0];
   const otherBrain = omni.status !== 'ready' && brainRouter.isTextModelReady();
@@ -149,7 +149,7 @@ export function WelcomeGuide({ onNext }: { onNext: () => void }) {
             <strong>WebGPU</strong> (a recent Chrome or Edge) and a reasonably recent computer.
           </li>
           <li>
-            <strong>Light voice only</strong> (Kokoro, about 330 MB). The characters speak with real voices, but say lines written
+            <strong>Light voice only</strong> (Phonon 31M, about 44 MB). The characters speak with real voices, each character with their own, but say lines written
             for the story instead of thinking up their own.
           </li>
           <li>

@@ -1,0 +1,2 @@
+patchedDependencies:
+  phonon-webgpu@0.1.0: patches/phonon-webgpu@0.1.0.patch

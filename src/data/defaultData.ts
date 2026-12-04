@@ -146,6 +146,7 @@ export function getEffectiveVoice(v: Pick<VillagerConfig, 'voice'>, worldLanguag
     pitchSemitones: v.voice?.pitchSemitones ?? 0,
     speakingRate: v.voice?.speakingRate ?? 1.0,
     warmthDb: v.voice?.warmthDb ?? 0,
+    ...(v.voice?.phonon ? { phonon: v.voice.phonon } : {}),
   };
 }
 

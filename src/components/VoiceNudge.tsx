@@ -1,14 +1,14 @@
 /**
  * A first-visit card: until a voice is loaded, the village speaks with the browser's thin
  * built-in voice. It offers the full voice and brain (LFM3-Omni, which writes and speaks the
- * story) or the light voice (Kokoro-82M) on its own, and stays away once either is chosen or
+ * story) or the light voice (Phonon 31M) on its own, and stays away once either is chosen or
  * the card is dismissed.
  */
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { brainRouter } from '../ai/brainRouter';
 import { omniEngine } from '../ai/omniEngine';
-import { kokoroEngine } from '../ai/kokoroEngine';
+import { lightVoice } from '../ai/lightVoice';
 import type { ModelProgress, ModelSettings } from '../engine/types';
 
 export const VOICE_NUDGE_DISMISSED_KEY = 'seloai:voice-nudge-dismissed-v1';
@@ -28,11 +28,11 @@ interface VoiceNudgeProps {
 
 export function VoiceNudge({ settings, onClose }: VoiceNudgeProps) {
   const [omni, setOmni] = useState<ModelProgress>(() => omniEngine.progress);
-  const [light, setLight] = useState<ModelProgress>(() => kokoroEngine.getProgress());
+  const [light, setLight] = useState<ModelProgress>(() => lightVoice.getProgress());
   const [error, setError] = useState('');
 
   useEffect(() => omniEngine.subscribe(setOmni), []);
-  useEffect(() => kokoroEngine.subscribe(setLight), []);
+  useEffect(() => lightVoice.subscribe(setLight), []);
   useEffect(() => {
     if (omni.status === 'ready' || light.status === 'ready') {
       const t = setTimeout(onClose, 1200);
@@ -57,7 +57,7 @@ export function VoiceNudge({ settings, onClose }: VoiceNudgeProps) {
   };
   const loadLight = () => {
     setError('');
-    kokoroEngine.load().catch((err) => setError(err?.message || String(err)));
+    lightVoice.load().catch((err) => setError(err?.message || String(err)));
   };
 
   const busy = omni.status === 'loading' || light.status === 'loading';
@@ -105,7 +105,7 @@ export function VoiceNudge({ settings, onClose }: VoiceNudgeProps) {
           className="rounded border border-borderFolk bg-surface px-3 py-2 text-left text-xs font-semibold hover:border-crimson/50 disabled:opacity-50"
         >
           <span className="block">Light voice only</span>
-          <span className="block font-normal text-muted">Kokoro-82M · about 330 MB</span>
+          <span className="block font-normal text-muted">Phonon 31M · about 44 MB · a voice per character</span>
         </button>
       </div>
       {status ? (

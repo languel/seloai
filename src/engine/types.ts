@@ -1,3 +1,4 @@
+import type { PhononVoiceRecipe } from '../ai/phononVoiceRecipe';
 import type { TileMeaningTable } from '../art/scene';
 import type { FigureTraits } from '../art/figures';
 import type { WorldScene } from '../world/worldScene';
@@ -207,6 +208,8 @@ export interface VillagerVoiceProfile {
   speakingRate: number;
   /** Client-side low-shelf warmth EQ in dB (-6 to +6) */
   warmthDb: number;
+  /** The light voice's (Phonon 31M) catalog voice, mix and weight. Unset: chosen for variety across the cast. */
+  phonon?: PhononVoiceRecipe;
 }
 
 export interface VillagerConfig {

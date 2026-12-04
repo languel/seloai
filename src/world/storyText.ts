@@ -9,7 +9,7 @@
  *   title, description, place (the place's name), kind (village, harbour town…),
  *   traveler (what the player is called), gathering (the usual meeting place),
  *   premise, opening, focus (the character the story opens on, by name or id),
- *   characters: [ { name, id?, role, who, wants, speaks, voice, look, colour, home, says, called } ],
+ *   characters: [ { name, id?, role, who, wants, speaks, voice, sounds, look, colour, home, says, called } ],
  *   lines: { opening: [...], closing: [...], anyone: [ { line, when: [...] } ] }
  *
  * In Markdown the characters and lines can also be written as sections:
@@ -29,6 +29,7 @@
  *   - Did you hear a ship's bell? (when: ship, bell)
  */
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { formatPhononRecipe, parsePhononRecipe, type PhononVoiceRecipe } from '../ai/phononVoiceRecipe';
 import type { VillagerConfig, VillagerVoiceProfile } from '../engine/types';
 import type { StoryLinePools, WorldContext } from './worldContext';
 import { WORLD_PACK_FORMAT, WORLD_PACK_VERSION } from './worldPack';
@@ -47,6 +48,8 @@ export interface FriendlyCharacter {
   style?: string;
   voiceStyle?: string;
   voice?: string | Partial<VillagerVoiceProfile> & { accent?: string; locale?: string; pitch?: number };
+  /** The light voice's recipe: "Delia + 50% Trevor, weight +0.8, take 12". */
+  sounds?: string;
   look?: string;
   colour?: string;
   color?: string;
@@ -118,6 +121,13 @@ function readVoice(raw: FriendlyCharacter['voice']): VillagerVoiceProfile | unde
   return voice;
 }
 
+/** A character's voice with the light voice's recipe, when the story gives either. */
+function withSounds(voice: VillagerVoiceProfile | undefined, phonon: PhononVoiceRecipe | undefined): { voice?: VillagerVoiceProfile } {
+  if (!phonon) return voice ? { voice } : {};
+  const base: VillagerVoiceProfile = voice ?? { gender: 'female', language: 'American English', pitchSemitones: 0, speakingRate: 1, warmthDb: 0 };
+  return { voice: { ...base, phonon } };
+}
+
 function readHome(raw: FriendlyCharacter['home'], index: number): { x: number; y: number } {
   if (Array.isArray(raw) && raw.length >= 2) return { x: Number(raw[0]) || 0, y: Number(raw[1]) || 0 };
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) return { x: Number(raw.x) || 0, y: Number(raw.y) || 0 };
@@ -156,7 +166,7 @@ export function storyPackFromFriendly(story: FriendlyStory) {
       spritesheetId: 'modular',
       homeTile: readHome(c.home, i),
       speed: 0.8,
-      ...(readVoice(c.voice) ? { voice: readVoice(c.voice) } : {}),
+      ...withSounds(readVoice(c.voice), parsePhononRecipe(text(c.sounds))),
       ...(Object.keys(figure).length ? { figure } : {}),
       ...(calledNames(c.called).length ? { callNames: calledNames(c.called) } : {}),
     };
@@ -297,6 +307,7 @@ export function storyToMarkdown(world: WorldContext, cast: VillagerConfig[], tit
     if (c.voiceStyle) out.push(`- speaks: ${c.voiceStyle}`);
     if (c.callNames?.length) out.push(`- called: ${c.callNames.join(', ')}`);
     if (v) out.push(`- voice: ${v.gender}, ${v.language}${v.pitchSemitones ? `, ${v.pitchSemitones}` : ''}`);
+    if (v?.phonon) out.push(`- sounds: ${formatPhononRecipe(v.phonon)}`);
     const look = [c.figure?.build, c.figure?.kind && c.figure.kind !== 'human' ? c.figure.kind : ''].filter(Boolean).join(' ');
     if (look) out.push(`- look: ${look}`);
     out.push(`- home: ${c.homeTile.x}, ${c.homeTile.y}`);

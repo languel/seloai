@@ -467,7 +467,7 @@ const MakeStoryGuide: React.FC = () => {
           <ul className="list-disc space-y-1 pl-5">
             <li>
               On first start a card offers <strong>Voice + brain</strong> (LFM3-Omni, about 1.5 GB, needs WebGPU: it writes and
-              speaks) or a <strong>Light voice</strong> (Kokoro, about 330 MB). Both download once and stay on the computer.
+              speaks) or a <strong>Light voice</strong> (Phonon 31M, about 44 MB). Both download once and stay on the computer.
             </li>
             <li>
               Without a model the story still runs from your scripted lines, in the browser&apos;s voice. The AI &amp; Voice

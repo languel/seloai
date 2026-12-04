@@ -1,0 +1,61 @@
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index b9f678d8ae1fa4295042ebe092f87ca8e2d47c84..2e9a3b34ef299e78c71f55e66d56519ded1ffa09 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -50,6 +50,9 @@ export interface SpeakOptions {
+      *  long word, or a slow device, can make a word arrive after its sound has begun. */
+     onWord?: (word: Word) => void;
+     signal?: AbortSignal;
++    /** seloai patch: speak with these speaker latents ([125][512]) instead of a catalog voice.
++     *  `voice` is then the key they are kept under: the same key reuses them. */
++    latents?: Float32Array;
+ }
+ /** The model, ready to speak. */
+ export declare class Phonon {
+@@ -74,6 +77,8 @@ export declare class Phonon {
+     close(): Promise<void>;
+     /** The catalog's voices in the model's languages. */
+     get voices(): readonly Voice[];
++    /** seloai patch: a catalog voice's speaker latents, [125 frames][512]. */
++    voiceLatents(voice: string): Promise<Float32Array>;
+     /** The words `speak` gives for a text, in order, each with its tokens' text, as the tokenizer
+      *  writes them: a page can lay them out before the times arrive. */
+     words(text: string): {
+diff --git a/dist/phonon.js b/dist/phonon.js
+index 57cd62c69951f8734fb0a62f4dc3c3f136e64e47..5b9d10a4f5e4521dff8ff418222c778cb7c2ed0b 100644
+--- a/dist/phonon.js
++++ b/dist/phonon.js
+@@ -2143,6 +2143,12 @@ var Phonon = class _Phonon {
+   get voices() {
+     return this.catalog;
+   }
++  /** seloai patch: a catalog voice's speaker latents, [125 frames][512], to blend or shift. */
++  async voiceLatents(voice) {
++    const v = this.catalog.find((c) => c.name === voice || c.id === voice);
++    if (!v) throw new Error(`No voice ${voice}`);
++    return readVoice(await cached(voiceUrl(v.id)));
++  }
+   /** The words `speak` gives for a text, in order, each with its tokens' text, as the tokenizer
+    *  writes them: a page can lay them out before the times arrive. */
+   words(text) {
+@@ -2161,9 +2167,17 @@ var Phonon = class _Phonon {
+   async speak(text, options = {}) {
+     if (this.closed) throw new Error("This model is closed.");
+     const { voice = this.defaultVoice, speed = 1, seed = 1, onAudio, onWord, signal } = options;
+-    const v = this.catalog.find((c) => c.name === voice || c.id === voice);
+-    if (!v) throw new Error(`No voice ${voice}`);
+-    const latents = this.engine.hasVoice(v.id) ? void 0 : readVoice(await cached(voiceUrl(v.id)));
++    let v;
++    let latents;
++    if (options.latents) {
++      // seloai patch: a voice given by its speaker latents ([125][512]), kept under `voice`.
++      v = { id: `custom:${voice}` };
++      latents = this.engine.hasVoice(v.id) ? void 0 : options.latents;
++    } else {
++      v = this.catalog.find((c) => c.name === voice || c.id === voice);
++      if (!v) throw new Error(`No voice ${voice}`);
++      latents = this.engine.hasVoice(v.id) ? void 0 : readVoice(await cached(voiceUrl(v.id)));
++    }
+     const audio = [];
+     const words = [];
+     const tokens = [];

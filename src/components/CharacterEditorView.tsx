@@ -25,6 +25,7 @@ import type {
 import { ModularCharacterCreator } from './ModularCharacterCreator';
 import { CAST_IDS, CastPanel, type CastMember } from './RosterCastPanels';
 import { FigureAppearance } from './FigureAppearance';
+import { PhononVoiceControls } from './PhononVoiceControls';
 import {
   FIGURE_HEIGHT_SCALE,
   chooseFigureView,
@@ -837,6 +838,12 @@ export const CharacterEditorView: React.FC<CharacterEditorViewProps> = ({
                       className="w-full rounded border border-borderFolk bg-surface px-2.5 py-1.5 text-xs"
                     />
                   </div>
+
+                  <PhononVoiceControls
+                    villager={current}
+                    settings={settings}
+                    onChange={(phonon) => updateCurrentVoice({ phonon })}
+                  />
                 </div>
               );
             })()}

@@ -5,6 +5,8 @@ import { parseScore, scorePrompt, type ScribeScore } from '../music/scribeScore'
 import { shortName } from '../engine/names';
 import { ttsInstruction } from './voiceAccent';
 import { kokoroEngine, kokoroVoiceFor } from './kokoroEngine';
+import { phononEngine } from './phononEngine';
+import { phononRecipeFor, recipeVoiceKey } from './phononVoiceRecipe';
 import { busFor, busInput } from './mixer';
 import { castPronounLine, type CastEntry } from './castPronouns';
 import type {
@@ -104,7 +106,7 @@ class BrainRouter {
     speakerId: string;
     speakerName: string;
     text: string;
-    engine: 'omni' | 'kokoro' | 'api-tts' | 'webspeech';
+    engine: 'omni' | 'phonon' | 'kokoro' | 'api-tts' | 'webspeech';
     startedAt: number;
   } | null = null;
   private speechListeners = new Set<(info: BrainRouter['activeSpeechInfo']) => void>();
@@ -1380,7 +1382,7 @@ class BrainRouter {
     villager: VillagerConfig,
     settings: ModelSettings,
     spatialResolver?: () => SpatialMix,
-    options: { preview?: boolean } = {},
+    options: { preview?: boolean; preferLight?: boolean } = {},
   ): Promise<void> {
     const cleanSpeech = parseDialogueAndNarration(text, villager.name).display;
     if (!cleanSpeech.trim()) return;
@@ -1398,7 +1400,11 @@ class BrainRouter {
         if (!preview) this.setActiveSpeech(info);
       };
 
+      // A preview of the light voice's recipe skips the voices ahead of it.
+      const lightOnly = Boolean(options.preferLight) && phononEngine.isReady();
+
       if (
+        !lightOnly &&
         settings.voiceApiEnabled &&
         settings.voiceProvider &&
         settings.voiceProvider !== 'local-omni-webspeech' &&
@@ -1483,7 +1489,7 @@ class BrainRouter {
         }
       }
 
-      if (settings.enableOmniTts && omniEngine.isReady()) {
+      if (!lightOnly && settings.enableOmniTts && omniEngine.isReady()) {
         const previewCtx = preview && typeof AudioContext !== 'undefined' ? new AudioContext() : undefined;
         const player = new StreamingPcmPlayer(
           omniEngine.audioSampleRate,
@@ -1552,7 +1558,72 @@ class BrainRouter {
         }
       }
 
-      // The light voice (Kokoro-82M) when Omni is not loaded: much fuller than browser speech.
+      // The light voice (Phonon 31M) when Omni is not loaded: each character in a voice recipe of
+      // their own, streamed as it is made.
+      if (settings.enableOmniTts !== false && phononEngine.isReady()) {
+        const previewCtx = preview && typeof AudioContext !== 'undefined' ? new AudioContext() : undefined;
+        const recipe = phononRecipeFor(villager);
+        // A flushed or stopped line stops being made, not only heard.
+        const making = new AbortController();
+        // Speed is the model's own; the player adds only pitch and warmth.
+        const player = new StreamingPcmPlayer(
+          24000,
+          () => {
+            making.abort();
+            if (this.activePlayer === player) {
+              this.activePlayer = null;
+              this.activeSpatialResolver = null;
+            }
+          },
+          initialMix,
+          { ...voice, speakingRate: 1 },
+          previewCtx,
+          busFor(villager),
+        );
+        if (!preview) this.activePlayer = player;
+        setActiveSpeech({
+          speakerId: villager.id,
+          speakerName: villager.name,
+          text: cleanSpeech,
+          engine: 'phonon',
+          startedAt: Date.now(),
+        });
+        try {
+          const started = Date.now();
+          await phononEngine.speak(cleanSpeech, recipe, {
+            speed: voice.speakingRate,
+            onAudio: (pcm) => player.push(pcm),
+            signal: making.signal,
+          });
+          player.end();
+          this.log({
+            channel: 'audio',
+            level: 'success',
+            title: `Light voice (${villager.name} · ${recipeVoiceKey(recipe)})`,
+            detail: cleanSpeech,
+            durationMs: Date.now() - started,
+          });
+          await player.waitForEnd();
+          if (this.activeSpeechInfo?.speakerId === villager.id && this.activeSpeechInfo?.text === cleanSpeech) {
+            setActiveSpeech(null);
+          }
+          return;
+        } catch (err: any) {
+          player.stop();
+          if (this.activePlayer === player) {
+            this.activePlayer = null;
+            this.activeSpatialResolver = null;
+          }
+          setActiveSpeech(null);
+          // Stopped on purpose (flushed): nothing more to say.
+          if (making.signal.aborted) return;
+          this.log({ channel: 'audio', level: 'warn', title: 'Light voice failed', detail: err?.message || String(err) });
+        } finally {
+          await previewCtx?.close().catch(() => undefined);
+        }
+      }
+
+      // The older light voice (Kokoro-82M), where Phonon cannot run.
       if (settings.enableOmniTts !== false && kokoroEngine.isReady()) {
         const previewCtx = preview && typeof AudioContext !== 'undefined' ? new AudioContext() : undefined;
         try {

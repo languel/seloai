@@ -36,7 +36,8 @@ import { bonsaiEngine } from './ai/bonsaiEngine';
 import { brainRouter } from './ai/brainRouter';
 import { minicpmEngine } from './ai/minicpmEngine';
 import { resolveStartupAutoLoadCandidate } from './ai/modelCache';
-import { kokoroEngine, lightVoiceWasChosen } from './ai/kokoroEngine';
+import { lightVoice, lightVoiceWasChosen } from './ai/lightVoice';
+import { setPhononRoster } from './ai/phononVoiceRecipe';
 import { VoiceNudge, voiceNudgeDismissed } from './components/VoiceNudge';
 import { omniEngine } from './ai/omniEngine';
 import { seloToolHost, type WorkspaceTabId } from './api/seloToolRegistry';
@@ -169,8 +170,10 @@ export function App() {
   const [showVoiceNudge, setShowVoiceNudge] = useState(false);
   // Until the startup check has decided which voice to load, the story waits.
   const [voiceDecided, setVoiceDecided] = useState(false);
-  const [lightStatus, setLightStatus] = useState<ModelProgress>(kokoroEngine.getProgress());
-  useEffect(() => kokoroEngine.subscribe(setLightStatus), []);
+  const [lightStatus, setLightStatus] = useState<ModelProgress>(lightVoice.getProgress());
+  useEffect(() => lightVoice.subscribe(setLightStatus), []);
+  // The light voice gives each character a voice of their own, worked out across the cast.
+  useEffect(() => setPhononRoster(villagers), [villagers]);
   // The story does not begin before a voice: hold it while the startup check runs, while a
   // voice model loads, and while the voice card asks; let go once a voice is ready (or the
   // card is dismissed, when the browser's voice will do).
@@ -463,7 +466,7 @@ export function App() {
       setVoiceDecided(true);
       if (!candidate) {
         // No cached brain: load the light voice if it was chosen before, otherwise offer a voice.
-        if (lightVoiceWasChosen()) kokoroEngine.load().catch(() => {});
+        if (lightVoiceWasChosen()) lightVoice.load().catch(() => {});
         else if (!PLAYER_MODE && !voiceNudgeDismissed() && !omniEngine.isReady()) setShowVoiceNudge(true);
         return;
       }
