@@ -134,6 +134,9 @@ function Shape({ d, now }: { d: Drawing; now: number }) {
   if (d.shape === 'ring') {
     const rx = at.w ? at.w / 2 + pad : d.size ?? 30;
     const ry = at.h ? at.h / 2 + pad : (d.size ?? 30) * 0.8;
+    // Round something wide (a row, a field) with a rounded loop that hugs it: an oval around
+    // it would run far past its ends and look like a line across the page.
+    if (rx > ry * 2.5) return <rect x={at.x - rx} y={at.y - ry} width={rx * 2} height={ry * 2} rx={ry} {...sewn} />;
     return <ellipse cx={at.x} cy={at.y} rx={rx} ry={ry} {...sewn} />;
   }
   if (d.shape === 'box') {

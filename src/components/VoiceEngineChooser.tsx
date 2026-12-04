@@ -139,7 +139,10 @@ export function VoiceEngineChooser({ settings, onUpdateSettings }: Props) {
               checked={choice === c.value}
               onChange={() => onUpdateSettings({ voiceEngine: c.value })}
             />
-            <span className="font-semibold">{c.label}</span>
+            {/* Named for the guided tour's pointer, which marks the voice by its name. */}
+            <span className="font-semibold" aria-label={`Who speaks: ${c.label}`}>
+              {c.label}
+            </span>
             <span className="text-muted">{c.detail}</span>
             <span className="ml-auto flex items-center gap-1.5">{status(c.value)}</span>
           </label>
