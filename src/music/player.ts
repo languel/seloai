@@ -343,7 +343,7 @@ export class MusicPlayer {
     const now = this.ctx.currentTime;
     this.part = 'song';
     this.songStartedAt = now;
-    this.songLength = seconds;
+    this.songLength = Math.min(seconds, this.maxSong);
     this.nextMotifAt = Infinity;
     const at = Math.max(now + 0.6, this.nextBeat(now + 0.6));
     if (at < this.nextAt) {
@@ -352,6 +352,11 @@ export class MusicPlayer {
     }
   }
   private songLength: number | null = null;
+  /** The longest a song may run, seconds: the quiet the story allows between scenes. */
+  private maxSong = Infinity;
+  setMaxSong(seconds: number) {
+    this.maxSong = seconds > 0 ? seconds : Infinity;
+  }
 
   /**
    * Someone has begun or stopped saying a line (a character, the Scribe or the guide). A song
@@ -424,7 +429,7 @@ export class MusicPlayer {
       this.part = 'ambience';
     } else {
       // A song: once the story has been quiet a while, for a while, then a rest.
-      if (this.part === 'song' && at - this.songStartedAt > (this.songLength ?? lerp(25, 150, song))) {
+      if (this.part === 'song' && at - this.songStartedAt > Math.min(this.songLength ?? lerp(25, 150, song), this.maxSong)) {
         this.part = 'ambience';
         this.songRestUntil = at + lerp(90, 12, song);
         this.songLength = null;

@@ -434,6 +434,11 @@ export interface ModelSettings {
    */
   storyPace?: number;
   /**
+   * How long the village may stay quiet between scenes, seconds (10 to 300; 40 if unset). Past
+   * it, two people are brought together to talk; the band's songs never run longer than it.
+   */
+  interludeSeconds?: number;
+  /**
    * How much the Scribe tells, 0 to 1 (0.5 is usual): below the middle fewer scenes are framed
    * with an opening and a closing beat; above it the Scribe also tells quiet moments of village
    * life between conversations, more often the higher it is. 0: the Scribe stays silent.

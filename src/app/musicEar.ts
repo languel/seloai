@@ -8,6 +8,7 @@
 import { getAudioDebugStats } from '../ai/audioPipeline';
 import { brainRouter } from '../ai/brainRouter';
 import { isDancing } from '../engine/dancing';
+import { interludeSeconds } from '../engine/interlude';
 import { estimateLineDurationMs, type VillageSimulation } from '../engine/simulation';
 import type { StoryLine } from '../music/listener';
 import { villageMusic } from '../music/villageMusic';
@@ -36,7 +37,9 @@ export function startMusicEar(getSimulation: () => VillageSimulation | null): ()
   const timer = window.setInterval(() => {
     const sim = getSimulation();
     wire(sim);
-    if (!sim || !villageMusic.enabled) return;
+    if (!sim) return;
+    villageMusic.setMaxSong(interludeSeconds(sim.modelSettings));
+    if (!villageMusic.enabled) return;
     const cutoff = Date.now() - 180_000;
     const lines: StoryLine[] = [];
     for (const conv of sim.conversations) {

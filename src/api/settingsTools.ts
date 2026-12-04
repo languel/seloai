@@ -113,6 +113,7 @@ const SPECS: readonly Spec[] = [
   // The story and who is in it
   bool('characters_talk', 'story', 'model', 'autoConverse', 'Characters strike up conversations with each other on their own.'),
   num('story_pace', 'story', 'model', 'storyPace', "The story's tempo, 0 (slow, lingering) to 1 (brisk); 0.5 is usual: the breath between lines, the rest between conversations and the Scribe's quiet moments.", 0, 1),
+  num('quiet_between_scenes', 'story', 'model', 'interludeSeconds', 'How long the village may stay quiet between scenes, in seconds (10 to 300; 40 is usual): past it two people are brought together to talk, and the music never plays a song longer than it. Short for a demo, long for an installation.', 10, 300),
   num('talk_density', 'story', 'model', 'talkDensity', 'How much the characters talk among themselves, 0 to 1 (0.5 is usual): how soon and how readily they start a conversation, and how long it runs; 0 and they go about their business.', 0, 1),
   text('my_name', 'story', 'model', 'playerName', "What the Traveler (you) are called; empty keeps the world's own name.", 40),
   text('story_language', 'story', 'model', 'worldLanguage', 'The language every line is written and spoken in (English, Greek…).', 30),

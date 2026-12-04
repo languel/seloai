@@ -153,6 +153,7 @@ class VillageMusic {
       this.player.setCue(this.cue());
       this.player.setRules(this.rulesNow);
       this.player.setSpeaking(this.speakingNow);
+      this.player.setMaxSong(this.maxSongS);
       const player = this.player;
       player.onPhrase((plan, at) => {
         // On the story's clock, so the Loom can lay it beside what was said.
@@ -220,6 +221,14 @@ class VillageMusic {
    */
   get amounts(): MusicAmounts {
     return this.amountsNow;
+  }
+
+  private maxSongS = Infinity;
+  /** The longest a song (the overture too) may run, seconds: the quiet the story allows between scenes. */
+  setMaxSong(seconds: number) {
+    if (seconds === this.maxSongS) return;
+    this.maxSongS = seconds;
+    this.player?.setMaxSong(seconds);
   }
 
   setAmounts(patch: Partial<MusicAmounts>) {
@@ -410,7 +419,7 @@ class VillageMusic {
       // The opening: a song while everyone finds their purpose (none if there are no songs).
       const song = this.amountsNow.song;
       if (song <= 0) return 0;
-      const seconds = 12 + 10 * song;
+      const seconds = Math.min(12 + 10 * song, this.maxSongS);
       this.player.playOverture(seconds);
       return Math.round(seconds * 1000);
     }

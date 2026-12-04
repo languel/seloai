@@ -1,3 +1,4 @@
+import { interludeSeconds } from './interlude';
 import type { Rng } from '../core/rng';
 import { placeKey, placeRef } from './placeNames';
 import { isTextTooSimilar, parseDialogueAndNarration } from './dialogueText';
@@ -265,6 +266,8 @@ export class VillageSimulation {
   /** A quiet moment of village life being told, and when the Scribe last spoke (sim ms). */
   private villageLifeRunning = false;
   private lastNarrationSimMs = 0;
+  /** When anything was last said or told (world ms): how long the village has been quiet. */
+  private lastStorySimMs = 0;
   /** Setting-specific knowledge supplied by the active world pack. */
   public world: WorldContext;
 
@@ -551,6 +554,7 @@ export class VillageSimulation {
 
   private pushConversationMessage(conv: Conversation, ...msgs: ChatMessage[]) {
     conv.messages.push(...msgs);
+    this.lastStorySimMs = this.simTimeMs;
     this.trimConversationMessages(conv, MAX_MESSAGES_PER_CONV);
   }
 
@@ -717,6 +721,7 @@ export class VillageSimulation {
   resetStory() {
     this.hasTalked.clear();
     this.overtureUntilSim = 0;
+    this.lastStorySimMs = this.simTimeMs;
     this.releasedAnchors.clear();
     this.directedAnchors.clear();
     this.mind.flushAudioQueue();
@@ -1661,12 +1666,18 @@ export class VillageSimulation {
     this.maybeTellPrologue();
     this.maybeTellVillageLife();
     const talk = this.density('talk');
+    // The village has been quiet as long as it may be: the next two free people talk, whoever
+    // has rested and however far apart (one walks over to the other).
+    const quietTooLong =
+      this.simTimeMs - this.lastStorySimMs >= interludeSeconds(this.modelSettings) * 1000 &&
+      !runtimesList.some((rt) => rt.activeConversationId || rt.errand);
     // Rest after a conversation, counted from its end (short before someone's first one).
-    const gapFor = (id: string) => this.restMs(id);
+    const gapFor = (id: string) => (quietTooLong ? 0 : this.restMs(id));
 
     // 1. Pair nearby villagers (idle OR walking) so passersby stop and interact visibly
     if (this.modelSettings.autoConverse && !this.holdStory && talk > 0 && this.simTimeMs >= this.overtureUntilSim) {
-      for (let i = 0; i < runtimesList.length; i++) {
+      // After a long quiet, one pair only: the rest keep their rests.
+      pairing: for (let i = 0; i < runtimesList.length; i++) {
         const a = runtimesList[i];
         if (
           a.activeConversationId ||
@@ -1697,7 +1708,7 @@ export class VillageSimulation {
           if (this.simTimeMs - bThinkSim < gapFor(b.id) || now - b.lastThinkAt < 3500) continue;
 
           const dist = Math.hypot(a.x - b.x, a.y - b.y);
-          if (dist > APPROACH_FROM || this.rng() >= 0.22 * Math.min(1, talk * 2)) continue;
+          if (!quietTooLong && (dist > APPROACH_FROM || this.rng() >= 0.22 * Math.min(1, talk * 2))) continue;
           this.lastThinkSimMs.set(a.id, this.simTimeMs);
           this.lastThinkSimMs.set(b.id, this.simTimeMs);
           if (dist <= TALK_REACH) {
@@ -1717,6 +1728,7 @@ export class VillageSimulation {
             waiter.path = [];
             this.lastMoveSimMs.set(waiter.id, this.simTimeMs + 6000);
           }
+          if (quietTooLong) break pairing;
           break;
         }
       }

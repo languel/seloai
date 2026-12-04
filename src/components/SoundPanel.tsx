@@ -1,3 +1,4 @@
+import { formatInterlude, interludeSeconds, interludeToSlider, sliderToInterlude } from '../engine/interlude';
 import React, { useSyncExternalStore } from 'react';
 import { mixerLevels, mixerVersion, setLevel, subscribeMixer, type MixerChannel } from '../ai/mixer';
 import { SOUND_MODES, applySoundMode, currentSoundMode } from '../app/soundModes';
@@ -28,12 +29,12 @@ function pill(active: boolean): React.CSSProperties {
     : { backgroundColor: 'transparent', color: 'var(--text-muted)', borderColor: 'var(--border-folk)' };
 }
 
-function Slider({ label, value, onChange, hint, left, right }: { label: string; value: number; onChange: (v: number) => void; hint?: string; left?: string; right?: string }) {
+function Slider({ label, value, onChange, hint, left, right, show }: { label: string; value: number; onChange: (v: number) => void; hint?: string; left?: string; right?: string; show?: string }) {
   return (
     <label className="block text-[10px]" title={hint}>
       <span className="flex justify-between" style={muted}>
         <span>{label}</span>
-        <span>{left && right ? (value < 0.34 ? left : value > 0.66 ? right : 'between') : `${Math.round(value * 100)}`}</span>
+        <span>{show ?? (left && right ? (value < 0.34 ? left : value > 0.66 ? right : 'between') : `${Math.round(value * 100)}`)}</span>
       </span>
       <input type="range" min={0} max={1} step={0.01} value={value} aria-label={label} onChange={(e) => onChange(Number(e.target.value))} className="stitch-range w-full" />
     </label>
@@ -112,6 +113,15 @@ export function SoundPanel({ settings, onUpdateSettings, fill = true }: SoundPan
               right="brisk"
               value={settings.storyPace ?? 0.5}
               onChange={(v) => onUpdateSettings({ storyPace: v })}
+            />
+          </div>
+          <div className="mt-2">
+            <Slider
+              label="Quiet between scenes"
+              hint="How long the village may stay quiet before two people are brought together to talk; the band's songs are never longer. Short for a demo, long for an installation"
+              show={formatInterlude(interludeSeconds(settings))}
+              value={interludeToSlider(interludeSeconds(settings))}
+              onChange={(v) => onUpdateSettings({ interludeSeconds: sliderToInterlude(v) })}
             />
           </div>
         </Section>

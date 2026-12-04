@@ -300,6 +300,7 @@ export const DEFAULT_MODEL_SETTINGS: ModelSettings = {
   autoConverse: true,
   talkDensity: 0.57,
   storyPace: 0.28,
+  interludeSeconds: 40,
   scribeDensity: 0.67,
   narratorEnabled: true,
   narratorName: 'The Scribe',
