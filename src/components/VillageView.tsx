@@ -50,6 +50,7 @@ import {
   X,
 } from 'lucide-react';
 import { brainRouter } from '../ai/brainRouter';
+import { voiceOn } from '../ai/voiceChoice';
 import { omniEngine } from '../ai/omniEngine';
 import { useAutoScrollToBottom } from '../hooks/useAutoScrollToBottom';
 import { resolvePublicUrl } from '../utils/assetUrl';
@@ -1948,7 +1949,7 @@ export const VillageView: React.FC<VillageViewProps> = ({
     setSending(true);
     setVoiceError(null);
     try {
-      const res = await sim.sendUserAddressedMessage(selectedId || undefined, text, settings.enableOmniTts || settings.enableWebSpeechFallback);
+      const res = await sim.sendUserAddressedMessage(selectedId || undefined, text, voiceOn(settings));
       if (res.focusedTargetId) setSelectedId(res.focusedTargetId);
     } catch (err: any) {
       setVoiceError(err?.message || String(err));
@@ -1979,7 +1980,7 @@ export const VillageView: React.FC<VillageViewProps> = ({
       const res = await sim.sendUserAddressedMessage(
         selectedId || undefined,
         text,
-        settings.enableOmniTts || settings.enableWebSpeechFallback,
+        voiceOn(settings),
       );
       if (res.focusedTargetId) {
         setSelectedId(res.focusedTargetId);

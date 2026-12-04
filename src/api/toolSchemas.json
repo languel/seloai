@@ -611,6 +611,15 @@
         "localApiModel": {
           "type": "string"
         },
+        "enableOmniTts": {
+          "type": "boolean",
+          "description": "Speak lines aloud (false: subtitles only)."
+        },
+        "voiceEngine": {
+          "type": "string",
+          "enum": ["auto", "omni", "light", "api", "browser"],
+          "description": "Which voice speaks first; the rest follow in the Automatic order when it is not loaded."
+        },
         "voiceApiEnabled": {
           "type": "boolean"
         },

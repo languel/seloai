@@ -662,6 +662,8 @@ export class SeloToolHost {
           'localApiUrl',
           'localApiKey',
           'localApiModel',
+          'enableOmniTts',
+          'voiceEngine',
           'voiceApiEnabled',
           'voiceProvider',
           'voiceApiUrl',

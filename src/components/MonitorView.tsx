@@ -42,6 +42,10 @@ import {
   type LastLoadedModelRecord,
 } from '../ai/modelCache';
 import { MicRecorder, StreamingPcmPlayer } from '../ai/audioPipeline';
+import { voiceEngineOf, voiceOn } from '../ai/voiceChoice';
+import { VoiceEngineChooser } from './VoiceEngineChooser';
+import { PhononVoiceOptions } from './PhononVoiceControls';
+import { NARRATOR_PHONON_VOICE } from '../ai/phononVoiceRecipe';
 import {
   API_BRAIN_PRESETS,
   DEFAULT_MODEL_SETTINGS,
@@ -182,7 +186,7 @@ export const MonitorView: React.FC<MonitorViewProps> = ({
   const handleLoadText = async () => {
     await brainRouter
       .loadConfiguredBrain(normalizeSpecFromSettings(settings), {
-        preserveOmni: settings.enableOmniTts && settings.brainEngine !== 'lfm3-omni',
+        preserveOmni: voiceOn(settings) && ['auto', 'omni'].includes(voiceEngineOf(settings)) && settings.brainEngine !== 'lfm3-omni',
       })
       .catch(() => {});
   };
@@ -336,42 +340,335 @@ export const MonitorView: React.FC<MonitorViewProps> = ({
   return (
     <div className="h-full overflow-y-auto bg-linen p-3 thin-scroll">
       <div className="mx-auto max-w-6xl space-y-6">
-        {/* Top Metrics Bar */}
-        <section aria-label="Live Telemetry Summary" className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          <div className="rushnyk-card rounded-sm p-3">
-            <div className="text-[11px] uppercase tracking-wider text-muted">FPS / Sim Ticks</div>
-            <div className="mt-1 font-mono text-lg font-bold">
-              {perfSnap.fps || sim.fps}{' '}
-              <span className="text-xs font-normal text-muted">/ {sim.tickCount}</span>
+        <div className="flex items-baseline gap-2 border-b border-borderFolk pb-1">
+          <h2 className="text-base font-bold">Voice</h2>
+          <span className="text-xs text-muted">Who speaks the lines, the voice API, and the narrator</span>
+        </div>
+        <section className="rushnyk-card rounded-sm p-2.5 space-y-2.5" aria-label="Voice">
+          <VoiceEngineChooser settings={settings} onUpdateSettings={onUpdateSettings} />
+          {/* Voice (TTS) API Backend */}
+          <div className="border-t border-borderFolk pt-2.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold">
+                <Volume2 className="h-3.5 w-3.5 text-indigoFolk" />
+                <span>Voice API</span>
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.voiceApiEnabled)}
+                  onChange={(e) => onUpdateSettings({ voiceApiEnabled: e.target.checked })}
+                />
+                <span>Use it in Automatic</span>
+              </label>
             </div>
-          </div>
-          <div className="rushnyk-card rounded-sm p-3">
-            <div className="text-[11px] uppercase tracking-wider text-muted">JS Heap Used</div>
-            <div className="mt-1 font-mono text-lg font-bold text-indigoFolk">
-              {perfSnap.jsHeapSupported ? formatMemBytes(perfSnap.jsHeapUsedBytes) : 'N/A'}
+            <div className="flex flex-wrap items-center gap-1">
+              {VOICE_BACKEND_PRESETS.map((vp) => (
+                <button
+                  key={vp.provider}
+                  type="button"
+                  onClick={() =>
+                    onUpdateSettings({
+                      voiceProvider: vp.provider,
+                      voiceApiUrl: vp.baseUrl,
+                      voiceApiModel: vp.defaultModel,
+                      voiceApiEnabled: vp.provider !== 'local-omni-webspeech',
+                    })
+                  }
+                  className={`rounded-sm border px-2 py-0.5 text-[11px] font-medium ${
+                    (settings.voiceProvider ?? 'local-omni-webspeech') === vp.provider
+                      ? 'border-indigoFolk bg-indigoFolk text-white'
+                      : 'border-borderFolk bg-surface hover:border-ink/40'
+                  }`}
+                >
+                  {vp.label}
+                </button>
+              ))}
             </div>
+            {(settings.voiceProvider ?? 'local-omni-webspeech') !== 'local-omni-webspeech' && (
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
+                <div>
+                  <label className="block text-[10px] font-medium text-muted mb-0.5">Voice API URL</label>
+                  <input
+                    type="url"
+                    value={settings.voiceApiUrl ?? ''}
+                    onChange={(e) => onUpdateSettings({ voiceApiUrl: e.target.value })}
+                    className="w-full rounded-sm border border-borderFolk bg-surface px-2 py-1 text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-medium text-muted mb-0.5">Voice Model</label>
+                  <input
+                    type="text"
+                    value={settings.voiceApiModel ?? ''}
+                    onChange={(e) => onUpdateSettings({ voiceApiModel: e.target.value })}
+                    className="w-full rounded-sm border border-borderFolk bg-surface px-2 py-1 text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-medium text-muted mb-0.5">Voice API Key</label>
+                  <input
+                    type="password"
+                    value={settings.voiceApiKey ?? ''}
+                    onChange={(e) => onUpdateSettings({ voiceApiKey: e.target.value })}
+                    placeholder="Optional / reuse key"
+                    className="w-full rounded-sm border border-borderFolk bg-surface px-2 py-1 text-xs font-mono"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setVoiceTestStatus('Synthesizing…');
+                    try {
+                      const res = await synthesizeSpeechViaApi({
+                        provider: settings.voiceProvider ?? 'openai',
+                        baseUrl: settings.voiceApiUrl ?? '',
+                        model: settings.voiceApiModel ?? 'tts-1',
+                        apiKey: settings.voiceApiKey || settings.localApiKey,
+                        text: 'Testing external voice backend.',
+                      });
+                      setVoiceTestStatus(`Audio ready (${res.mimeType}, ${res.audioBuffer.byteLength} bytes, ${res.durationMs}ms)`);
+                    } catch (err: any) {
+                      setVoiceTestStatus(`Error: ${err?.message || String(err)}`);
+                    }
+                  }}
+                  className="inline-flex h-7 items-center justify-center gap-1 rounded-sm border border-borderFolk bg-surface px-2 text-xs font-medium hover:bg-card"
+                >
+                  <Play className="h-3 w-3" />
+                  <span>Test Voice API</span>
+                </button>
+              </div>
+            )}
+            {voiceTestStatus && <div className="text-[11px] font-mono text-muted">{voiceTestStatus}</div>}
           </div>
-          <div className="rushnyk-card rounded-sm p-3">
-            <div className="text-[11px] uppercase tracking-wider text-muted">WebGPU Live VRAM</div>
-            <div className="mt-1 font-mono text-lg font-bold text-crimson">
-              {perfSnap.gpuLiveBytes > 0 ? formatMemBytes(perfSnap.gpuLiveBytes) : '0 MB'}
+          {/* Narrator / Scribe (Dungeon Master) Controls */}
+          <fieldset className="border-t border-borderFolk pt-2.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <legend className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Narrator (reads the story beats between conversations)
+              </legend>
+              <button
+                type="button"
+                onClick={() =>
+                  brainRouter.speakNarration(
+                    `Evening light settles over the windmill as the villagers pause to share their craft.`,
+                    settings,
+                  )
+                }
+                disabled={!settings.narratorEnabled}
+                className="inline-flex items-center gap-1 rounded border border-borderFolk bg-surface px-2.5 py-1 text-xs font-medium hover:bg-card disabled:opacity-50"
+              >
+                <Volume2 className="h-3.5 w-3.5 text-ochre" />
+                <span>Test {settings.narratorName || 'Scribe'} Voice</span>
+              </button>
             </div>
-          </div>
-          <div className="rushnyk-card rounded-sm p-3">
-            <div className="text-[11px] uppercase tracking-wider text-muted">Brain Speed / Chats</div>
-            <div className="mt-1 font-mono text-lg font-bold">
-              {brainRouter.lastMetrics.avgTokensPerSec || '—'}{' '}
-              <span className="text-xs font-normal text-muted">
-                t/s · {perfSnap.simStats.activeConversationCount} act
-              </span>
+
+            <div className="flex flex-wrap gap-2.5 text-xs">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.narratorEnabled}
+                  onChange={(e) => onUpdateSettings({ narratorEnabled: e.target.checked })}
+                />
+                <span>Enable Scribe narrator voice</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.narrateEvents}
+                  disabled={!settings.narratorEnabled}
+                  onChange={(e) => onUpdateSettings({ narrateEvents: e.target.checked })}
+                />
+                <span>Narrate scene intros, stage actions &amp; closings</span>
+              </label>
             </div>
-          </div>
-          <div className="rushnyk-card rounded-sm p-3">
-            <div className="text-[11px] uppercase tracking-wider text-muted">WebGPU Device</div>
-            <div className="mt-1 truncate text-xs font-semibold">{omniEngine.deviceLabel}</div>
-          </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+              <div>
+                <label htmlFor="narrator-name" className="block text-[11px] font-medium text-muted mb-1">
+                  Narrator Name
+                </label>
+                <input
+                  id="narrator-name"
+                  type="text"
+                  value={settings.narratorName}
+                  onChange={(e) => onUpdateSettings({ narratorName: e.target.value })}
+                  className="w-full rounded border border-borderFolk bg-surface px-2 py-1 text-xs"
+                />
+              </div>
+              <div>
+                <label htmlFor="narrator-style" className="block text-[11px] font-medium text-muted mb-1">
+                  Narration Tone
+                </label>
+                <select
+                  id="narrator-style"
+                  value={settings.narratorStyle}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      narratorStyle: e.target.value as ModelSettings['narratorStyle'],
+                    })
+                  }
+                  className="w-full rounded border border-borderFolk bg-surface px-2 py-1 text-xs"
+                >
+                  <option value="dungeon-master">Dungeon Master</option>
+                  <option value="storybook">Fireside Storybook</option>
+                  <option value="chronicler">Village Chronicler</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="narrator-lang" className="block text-[11px] font-medium text-muted mb-1">
+                  Accent / Locale
+                </label>
+                <select
+                  id="narrator-lang"
+                  value={settings.narratorVoice?.language ?? DEFAULT_MODEL_SETTINGS.narratorVoice.language}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      narratorVoice: {
+                        ...(settings.narratorVoice ?? DEFAULT_MODEL_SETTINGS.narratorVoice),
+                        language: e.target.value,
+                      },
+                    })
+                  }
+                  className="w-full rounded border border-borderFolk bg-surface px-2 py-1 text-xs"
+                >
+                  {OMNI_SPEECH_LANGUAGES.map((lang) => (
+                    <option key={lang} value={lang}>
+                      {lang}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="narrator-gender" className="block text-[11px] font-medium text-muted mb-1">
+                  Voice Register
+                </label>
+                <select
+                  id="narrator-gender"
+                  value={settings.narratorVoice?.gender ?? DEFAULT_MODEL_SETTINGS.narratorVoice.gender}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      narratorVoice: {
+                        ...(settings.narratorVoice ?? DEFAULT_MODEL_SETTINGS.narratorVoice),
+                        gender: e.target.value as 'female' | 'male',
+                      },
+                    })
+                  }
+                  className="w-full rounded border border-borderFolk bg-surface px-2 py-1 text-xs"
+                >
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="text-xs">
+              <label htmlFor="narrator-phonon" className="block text-[11px] font-medium text-muted mb-1">
+                Light voice (Phonon)
+              </label>
+              <select
+                id="narrator-phonon"
+                value={settings.narratorVoice?.phonon?.voice ?? NARRATOR_PHONON_VOICE}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    narratorVoice: {
+                      ...(settings.narratorVoice ?? DEFAULT_MODEL_SETTINGS.narratorVoice),
+                      phonon: e.target.value === NARRATOR_PHONON_VOICE ? undefined : { voice: e.target.value },
+                    },
+                  })
+                }
+                className="w-full rounded border border-borderFolk bg-surface px-2 py-1 text-xs sm:w-1/2"
+              >
+                <PhononVoiceOptions />
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+              <div>
+                <label htmlFor="narrator-pitch" className="block text-[11px] text-muted mb-0.5">
+                  Pitch:{' '}
+                  <span className="font-mono text-ink tabular-nums">
+                    {(settings.narratorVoice?.pitchSemitones ?? -1.5) >= 0 ? '+' : ''}
+                    {(settings.narratorVoice?.pitchSemitones ?? -1.5).toFixed(1)} st
+                  </span>
+                </label>
+                <input
+                  id="narrator-pitch"
+                  type="range"
+                  min={-6}
+                  max={6}
+                  step={0.5}
+                  value={settings.narratorVoice?.pitchSemitones ?? -1.5}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      narratorVoice: {
+                        ...(settings.narratorVoice ?? DEFAULT_MODEL_SETTINGS.narratorVoice),
+                        pitchSemitones: Number(e.target.value),
+                      },
+                    })
+                  }
+                  className="w-full"
+                />
+              </div>
+              <div>
+                <label htmlFor="narrator-rate" className="block text-[11px] text-muted mb-0.5">
+                  Pacing:{' '}
+                  <span className="font-mono text-ink tabular-nums">
+                    {(settings.narratorVoice?.speakingRate ?? 0.94).toFixed(2)}×
+                  </span>
+                </label>
+                <input
+                  id="narrator-rate"
+                  type="range"
+                  min={0.75}
+                  max={1.35}
+                  step={0.02}
+                  value={settings.narratorVoice?.speakingRate ?? 0.94}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      narratorVoice: {
+                        ...(settings.narratorVoice ?? DEFAULT_MODEL_SETTINGS.narratorVoice),
+                        speakingRate: Number(e.target.value),
+                      },
+                    })
+                  }
+                  className="w-full"
+                />
+              </div>
+              <div>
+                <label htmlFor="narrator-warmth" className="block text-[11px] text-muted mb-0.5">
+                  Warmth:{' '}
+                  <span className="font-mono text-ink tabular-nums">
+                    {(settings.narratorVoice?.warmthDb ?? 2.5) >= 0 ? '+' : ''}
+                    {(settings.narratorVoice?.warmthDb ?? 2.5).toFixed(1)} dB
+                  </span>
+                </label>
+                <input
+                  id="narrator-warmth"
+                  type="range"
+                  min={-6}
+                  max={6}
+                  step={0.5}
+                  value={settings.narratorVoice?.warmthDb ?? 2.5}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      narratorVoice: {
+                        ...(settings.narratorVoice ?? DEFAULT_MODEL_SETTINGS.narratorVoice),
+                        warmthDb: Number(e.target.value),
+                      },
+                    })
+                  }
+                  className="w-full"
+                />
+              </div>
+            </div>
+          </fieldset>
         </section>
 
+        <div className="flex items-baseline gap-2 border-b border-borderFolk pb-1">
+          <h2 className="text-base font-bold">Brain</h2>
+          <span className="text-xs text-muted">The model that thinks for the villagers, and image making</span>
+        </div>
         {/* Model Loaders & Local Finetune Endpoints */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-2.5" aria-label="WebGPU Model Loaders">
           {/* Village Brain Card (LFM3 / Omni / Qwen3.5 / Gemma4 / Bonsai / MiniCPM5) */}
@@ -897,102 +1194,6 @@ export const MonitorView: React.FC<MonitorViewProps> = ({
             </div>
           )}
 
-          {/* Voice (TTS) API Backend */}
-          <div className="border-t border-borderFolk pt-2.5 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold">
-                <Volume2 className="h-3.5 w-3.5 text-indigoFolk" />
-                <span>External Voice (TTS) Backend</span>
-              </div>
-              <label className="inline-flex items-center gap-1.5 text-xs cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={Boolean(settings.voiceApiEnabled)}
-                  onChange={(e) => onUpdateSettings({ voiceApiEnabled: e.target.checked })}
-                />
-                <span>Use External Voice API First</span>
-              </label>
-            </div>
-            <div className="flex flex-wrap items-center gap-1">
-              {VOICE_BACKEND_PRESETS.map((vp) => (
-                <button
-                  key={vp.provider}
-                  type="button"
-                  onClick={() =>
-                    onUpdateSettings({
-                      voiceProvider: vp.provider,
-                      voiceApiUrl: vp.baseUrl,
-                      voiceApiModel: vp.defaultModel,
-                      voiceApiEnabled: vp.provider !== 'local-omni-webspeech',
-                    })
-                  }
-                  className={`rounded-sm border px-2 py-0.5 text-[11px] font-medium ${
-                    (settings.voiceProvider ?? 'local-omni-webspeech') === vp.provider
-                      ? 'border-indigoFolk bg-indigoFolk text-white'
-                      : 'border-borderFolk bg-surface hover:border-ink/40'
-                  }`}
-                >
-                  {vp.label}
-                </button>
-              ))}
-            </div>
-            {(settings.voiceProvider ?? 'local-omni-webspeech') !== 'local-omni-webspeech' && (
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
-                <div>
-                  <label className="block text-[10px] font-medium text-muted mb-0.5">Voice API URL</label>
-                  <input
-                    type="url"
-                    value={settings.voiceApiUrl ?? ''}
-                    onChange={(e) => onUpdateSettings({ voiceApiUrl: e.target.value })}
-                    className="w-full rounded-sm border border-borderFolk bg-surface px-2 py-1 text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-medium text-muted mb-0.5">Voice Model</label>
-                  <input
-                    type="text"
-                    value={settings.voiceApiModel ?? ''}
-                    onChange={(e) => onUpdateSettings({ voiceApiModel: e.target.value })}
-                    className="w-full rounded-sm border border-borderFolk bg-surface px-2 py-1 text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-medium text-muted mb-0.5">Voice API Key</label>
-                  <input
-                    type="password"
-                    value={settings.voiceApiKey ?? ''}
-                    onChange={(e) => onUpdateSettings({ voiceApiKey: e.target.value })}
-                    placeholder="Optional / reuse key"
-                    className="w-full rounded-sm border border-borderFolk bg-surface px-2 py-1 text-xs font-mono"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setVoiceTestStatus('Synthesizing…');
-                    try {
-                      const res = await synthesizeSpeechViaApi({
-                        provider: settings.voiceProvider ?? 'openai',
-                        baseUrl: settings.voiceApiUrl ?? '',
-                        model: settings.voiceApiModel ?? 'tts-1',
-                        apiKey: settings.voiceApiKey || settings.localApiKey,
-                        text: 'Testing external voice backend.',
-                      });
-                      setVoiceTestStatus(`Audio ready (${res.mimeType}, ${res.audioBuffer.byteLength} bytes, ${res.durationMs}ms)`);
-                    } catch (err: any) {
-                      setVoiceTestStatus(`Error: ${err?.message || String(err)}`);
-                    }
-                  }}
-                  className="inline-flex h-7 items-center justify-center gap-1 rounded-sm border border-borderFolk bg-surface px-2 text-xs font-medium hover:bg-card"
-                >
-                  <Play className="h-3 w-3" />
-                  <span>Test Voice API</span>
-                </button>
-              </div>
-            )}
-            {voiceTestStatus && <div className="text-[11px] font-mono text-muted">{voiceTestStatus}</div>}
-          </div>
-
           {/* Image Generation Models */}
           <div className="border-t border-borderFolk pt-2.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1106,12 +1307,10 @@ export const MonitorView: React.FC<MonitorViewProps> = ({
           </div>
         </section>
 
-        {/* Inference Policy & Audio Routing */}
-        <section className="rushnyk-card rounded-sm p-2.5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+        <section className="rushnyk-card rounded-sm p-2.5" aria-label="Thinking mode">
             <fieldset className="space-y-2">
               <legend className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Village Inference Mode
+                How the village thinks
               </legend>
               <div className="space-y-1.5 text-xs">
                 {(
@@ -1136,45 +1335,18 @@ export const MonitorView: React.FC<MonitorViewProps> = ({
                 ))}
               </div>
             </fieldset>
+        </section>
 
+        <div className="flex items-baseline gap-2 border-b border-borderFolk pb-1">
+          <h2 className="text-base font-bold">Behaviour</h2>
+          <span className="text-xs text-muted">Conversations, overhearing, and reasoning</span>
+        </div>
+        <section className="rushnyk-card rounded-sm p-2.5" aria-label="Behaviour">
             <fieldset className="space-y-2">
               <legend className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Audio & Autonomy Controls
+                What villagers do and what you overhear
               </legend>
               <div className="space-y-1.5 text-xs">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.enableOmniTts}
-                    onChange={(e) => {
-                      const next = e.target.checked;
-                      if (!next) brainRouter.flushAudioQueue();
-                      onUpdateSettings({ enableOmniTts: next });
-                    }}
-                  />
-                  <span>Speak villager replies via LFM3-Omni-2B TTS</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.enableWebSpeechFallback}
-                    onChange={(e) => {
-                      const next = e.target.checked;
-                      if (!next) brainRouter.flushAudioQueue();
-                      onUpdateSettings({ enableWebSpeechFallback: next });
-                    }}
-                  />
-                  <span>Use browser Web Speech TTS fallback when Omni is unloaded</span>
-                </label>
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={() => brainRouter.flushAudioQueue()}
-                    className="inline-flex items-center gap-1.5 rounded border border-borderFolk bg-surface px-2.5 py-1 text-xs font-medium hover:border-crimson hover:text-crimson"
-                  >
-                    <span>Flush &amp; Reset Audio Queue</span>
-                  </button>
-                </div>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1270,211 +1442,48 @@ export const MonitorView: React.FC<MonitorViewProps> = ({
                 </div>
               </div>
             </fieldset>
-          </div>
-
-          {/* Narrator / Scribe (Dungeon Master) Controls */}
-          <fieldset className="mt-4 border-t border-borderFolk pt-4 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <legend className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Narrator / Scribe (Reads Non-Conversation Beats in Turn)
-              </legend>
-              <button
-                type="button"
-                onClick={() =>
-                  brainRouter.speakNarration(
-                    `Evening light settles over the windmill as the villagers pause to share their craft.`,
-                    settings,
-                  )
-                }
-                disabled={!settings.narratorEnabled}
-                className="inline-flex items-center gap-1 rounded border border-borderFolk bg-surface px-2.5 py-1 text-xs font-medium hover:bg-card disabled:opacity-50"
-              >
-                <Volume2 className="h-3.5 w-3.5 text-ochre" />
-                <span>Test {settings.narratorName || 'Scribe'} Voice</span>
-              </button>
-            </div>
-
-            <div className="flex flex-wrap gap-2.5 text-xs">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.narratorEnabled}
-                  onChange={(e) => onUpdateSettings({ narratorEnabled: e.target.checked })}
-                />
-                <span>Enable Scribe narrator voice</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.narrateEvents}
-                  disabled={!settings.narratorEnabled}
-                  onChange={(e) => onUpdateSettings({ narrateEvents: e.target.checked })}
-                />
-                <span>Narrate scene intros, stage actions &amp; closings</span>
-              </label>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-              <div>
-                <label htmlFor="narrator-name" className="block text-[11px] font-medium text-muted mb-1">
-                  Narrator Name
-                </label>
-                <input
-                  id="narrator-name"
-                  type="text"
-                  value={settings.narratorName}
-                  onChange={(e) => onUpdateSettings({ narratorName: e.target.value })}
-                  className="w-full rounded border border-borderFolk bg-surface px-2 py-1 text-xs"
-                />
-              </div>
-              <div>
-                <label htmlFor="narrator-style" className="block text-[11px] font-medium text-muted mb-1">
-                  Narration Tone
-                </label>
-                <select
-                  id="narrator-style"
-                  value={settings.narratorStyle}
-                  onChange={(e) =>
-                    onUpdateSettings({
-                      narratorStyle: e.target.value as ModelSettings['narratorStyle'],
-                    })
-                  }
-                  className="w-full rounded border border-borderFolk bg-surface px-2 py-1 text-xs"
-                >
-                  <option value="dungeon-master">Dungeon Master</option>
-                  <option value="storybook">Fireside Storybook</option>
-                  <option value="chronicler">Village Chronicler</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="narrator-lang" className="block text-[11px] font-medium text-muted mb-1">
-                  Accent / Locale
-                </label>
-                <select
-                  id="narrator-lang"
-                  value={settings.narratorVoice?.language ?? DEFAULT_MODEL_SETTINGS.narratorVoice.language}
-                  onChange={(e) =>
-                    onUpdateSettings({
-                      narratorVoice: {
-                        ...(settings.narratorVoice ?? DEFAULT_MODEL_SETTINGS.narratorVoice),
-                        language: e.target.value,
-                      },
-                    })
-                  }
-                  className="w-full rounded border border-borderFolk bg-surface px-2 py-1 text-xs"
-                >
-                  {OMNI_SPEECH_LANGUAGES.map((lang) => (
-                    <option key={lang} value={lang}>
-                      {lang}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="narrator-gender" className="block text-[11px] font-medium text-muted mb-1">
-                  Voice Register
-                </label>
-                <select
-                  id="narrator-gender"
-                  value={settings.narratorVoice?.gender ?? DEFAULT_MODEL_SETTINGS.narratorVoice.gender}
-                  onChange={(e) =>
-                    onUpdateSettings({
-                      narratorVoice: {
-                        ...(settings.narratorVoice ?? DEFAULT_MODEL_SETTINGS.narratorVoice),
-                        gender: e.target.value as 'female' | 'male',
-                      },
-                    })
-                  }
-                  className="w-full rounded border border-borderFolk bg-surface px-2 py-1 text-xs"
-                >
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
-              <div>
-                <label htmlFor="narrator-pitch" className="block text-[11px] text-muted mb-0.5">
-                  Pitch:{' '}
-                  <span className="font-mono text-ink tabular-nums">
-                    {(settings.narratorVoice?.pitchSemitones ?? -1.5) >= 0 ? '+' : ''}
-                    {(settings.narratorVoice?.pitchSemitones ?? -1.5).toFixed(1)} st
-                  </span>
-                </label>
-                <input
-                  id="narrator-pitch"
-                  type="range"
-                  min={-6}
-                  max={6}
-                  step={0.5}
-                  value={settings.narratorVoice?.pitchSemitones ?? -1.5}
-                  onChange={(e) =>
-                    onUpdateSettings({
-                      narratorVoice: {
-                        ...(settings.narratorVoice ?? DEFAULT_MODEL_SETTINGS.narratorVoice),
-                        pitchSemitones: Number(e.target.value),
-                      },
-                    })
-                  }
-                  className="w-full"
-                />
-              </div>
-              <div>
-                <label htmlFor="narrator-rate" className="block text-[11px] text-muted mb-0.5">
-                  Pacing:{' '}
-                  <span className="font-mono text-ink tabular-nums">
-                    {(settings.narratorVoice?.speakingRate ?? 0.94).toFixed(2)}×
-                  </span>
-                </label>
-                <input
-                  id="narrator-rate"
-                  type="range"
-                  min={0.75}
-                  max={1.35}
-                  step={0.02}
-                  value={settings.narratorVoice?.speakingRate ?? 0.94}
-                  onChange={(e) =>
-                    onUpdateSettings({
-                      narratorVoice: {
-                        ...(settings.narratorVoice ?? DEFAULT_MODEL_SETTINGS.narratorVoice),
-                        speakingRate: Number(e.target.value),
-                      },
-                    })
-                  }
-                  className="w-full"
-                />
-              </div>
-              <div>
-                <label htmlFor="narrator-warmth" className="block text-[11px] text-muted mb-0.5">
-                  Warmth:{' '}
-                  <span className="font-mono text-ink tabular-nums">
-                    {(settings.narratorVoice?.warmthDb ?? 2.5) >= 0 ? '+' : ''}
-                    {(settings.narratorVoice?.warmthDb ?? 2.5).toFixed(1)} dB
-                  </span>
-                </label>
-                <input
-                  id="narrator-warmth"
-                  type="range"
-                  min={-6}
-                  max={6}
-                  step={0.5}
-                  value={settings.narratorVoice?.warmthDb ?? 2.5}
-                  onChange={(e) =>
-                    onUpdateSettings({
-                      narratorVoice: {
-                        ...(settings.narratorVoice ?? DEFAULT_MODEL_SETTINGS.narratorVoice),
-                        warmthDb: Number(e.target.value),
-                      },
-                    })
-                  }
-                  className="w-full"
-                />
-              </div>
-            </div>
-          </fieldset>
         </section>
 
+        <details className="group">
+          <summary className="cursor-pointer select-none border-b border-borderFolk pb-1 text-base font-bold">
+            Diagnostics <span className="text-xs font-normal text-muted">speed, memory, villager states, the event trace</span>
+          </summary>
+          <div className="mt-3 space-y-6">
+        {/* Top Metrics Bar */}
+        <section aria-label="Live Telemetry Summary" className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="rushnyk-card rounded-sm p-3">
+            <div className="text-[11px] uppercase tracking-wider text-muted">FPS / Sim Ticks</div>
+            <div className="mt-1 font-mono text-lg font-bold">
+              {perfSnap.fps || sim.fps}{' '}
+              <span className="text-xs font-normal text-muted">/ {sim.tickCount}</span>
+            </div>
+          </div>
+          <div className="rushnyk-card rounded-sm p-3">
+            <div className="text-[11px] uppercase tracking-wider text-muted">JS Heap Used</div>
+            <div className="mt-1 font-mono text-lg font-bold text-indigoFolk">
+              {perfSnap.jsHeapSupported ? formatMemBytes(perfSnap.jsHeapUsedBytes) : 'N/A'}
+            </div>
+          </div>
+          <div className="rushnyk-card rounded-sm p-3">
+            <div className="text-[11px] uppercase tracking-wider text-muted">WebGPU Live VRAM</div>
+            <div className="mt-1 font-mono text-lg font-bold text-crimson">
+              {perfSnap.gpuLiveBytes > 0 ? formatMemBytes(perfSnap.gpuLiveBytes) : '0 MB'}
+            </div>
+          </div>
+          <div className="rushnyk-card rounded-sm p-3">
+            <div className="text-[11px] uppercase tracking-wider text-muted">Brain Speed / Chats</div>
+            <div className="mt-1 font-mono text-lg font-bold">
+              {brainRouter.lastMetrics.avgTokensPerSec || '—'}{' '}
+              <span className="text-xs font-normal text-muted">
+                t/s · {perfSnap.simStats.activeConversationCount} act
+              </span>
+            </div>
+          </div>
+          <div className="rushnyk-card rounded-sm p-3">
+            <div className="text-[11px] uppercase tracking-wider text-muted">WebGPU Device</div>
+            <div className="mt-1 truncate text-xs font-semibold">{omniEngine.deviceLabel}</div>
+          </div>
+        </section>
         {/* Villager State Matrix + Live Telemetry Log */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
           {/* NPC Matrix */}
@@ -1578,13 +1587,14 @@ export const MonitorView: React.FC<MonitorViewProps> = ({
             </ul>
           </div>
         </section>
-
         {/* Performance, Memory & Leak Tracker */}
         <PerformanceMemoryPanel
           snapshot={perfSnap}
           aiTotalCalls={brainRouter.lastMetrics.totalCalls}
           aiFailedCalls={brainRouter.lastMetrics.failedCalls}
         />
+          </div>
+        </details>
       </div>
     </div>
   );

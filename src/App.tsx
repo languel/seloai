@@ -38,6 +38,7 @@ import { minicpmEngine } from './ai/minicpmEngine';
 import { resolveStartupAutoLoadCandidate } from './ai/modelCache';
 import { lightVoice, lightVoiceWasChosen } from './ai/lightVoice';
 import { setPhononRoster } from './ai/phononVoiceRecipe';
+import { voiceEngineOf, voiceOn } from './ai/voiceChoice';
 import { VoiceNudge, voiceNudgeDismissed } from './components/VoiceNudge';
 import { omniEngine } from './ai/omniEngine';
 import { seloToolHost, type WorkspaceTabId } from './api/seloToolRegistry';
@@ -174,6 +175,12 @@ export function App() {
   useEffect(() => lightVoice.subscribe(setLightStatus), []);
   // The light voice gives each character a voice of their own, worked out across the cast.
   useEffect(() => setPhononRoster(villagers), [villagers]);
+  useEffect(() => brainRouter.setPlaces(map?.pointsOfInterest), [map]);
+  // The light voice is small (44 MB), so when it is the chosen voice it loads at once.
+  const lightChosen = Boolean(settings && voiceOn(settings) && voiceEngineOf(settings) === 'light');
+  useEffect(() => {
+    if (ready && lightChosen) lightVoice.load().catch(() => {});
+  }, [ready, lightChosen]);
   // The story does not begin before a voice: hold it while the startup check runs, while a
   // voice model loads, and while the voice card asks; let go once a voice is ready (or the
   // card is dismissed, when the browser's voice will do).
@@ -465,8 +472,8 @@ export function App() {
       if (cancelled) return;
       setVoiceDecided(true);
       if (!candidate) {
-        // No cached brain: load the light voice if it was chosen before, otherwise offer a voice.
-        if (lightVoiceWasChosen()) lightVoice.load().catch(() => {});
+        // No cached brain: load the light voice if it is the chosen voice, otherwise offer a voice.
+        if (lightVoiceWasChosen() || voiceEngineOf(settings) === 'light') lightVoice.load().catch(() => {});
         else if (!PLAYER_MODE && !voiceNudgeDismissed() && !omniEngine.isReady()) setShowVoiceNudge(true);
         return;
       }

@@ -7,6 +7,7 @@ import { ttsInstruction } from './voiceAccent';
 import { kokoroEngine, kokoroVoiceFor } from './kokoroEngine';
 import { phononEngine } from './phononEngine';
 import { phononRecipeFor, recipeVoiceKey } from './phononVoiceRecipe';
+import { omniSpeaksFirst, voiceApiReady, voiceOn, voiceOrder, type VoiceEngineStep } from './voiceChoice';
 import { busFor, busInput } from './mixer';
 import { castPronounLine, type CastEntry } from './castPronouns';
 import type {
@@ -23,7 +24,7 @@ import { bonsaiEngine } from './bonsaiEngine';
 import { omniEngine } from './omniEngine';
 import { minicpmEngine } from './minicpmEngine';
 import { chatWithExternalApi, synthesizeSpeechViaApi } from './localApiClient';
-import { isTextTooSimilar, parseDialogueAndNarration, type ParsedDialogue } from '../engine/dialogueText';
+import { isTextTooSimilar, parseDialogueAndNarration, speakableText, type ParsedDialogue } from '../engine/dialogueText';
 import {
   GENERIC_WORLD_CONTEXT,
   describeSetting,
@@ -102,6 +103,12 @@ class BrainRouter {
   private activeSpatialResolver: (() => SpatialMix) | null = null;
   private speechQueue: Promise<void> = Promise.resolve();
   private speechEpoch = 0;
+  /** The world's places, so a tag in a spoken line is said as the place's name. */
+  private places: readonly { tag?: string; label: string }[] = [];
+
+  setPlaces(places: readonly { tag?: string; label: string }[] | undefined) {
+    this.places = places ?? [];
+  }
   public activeSpeechInfo: {
     speakerId: string;
     speakerName: string;
@@ -577,7 +584,7 @@ class BrainRouter {
         // so accents were lost. The reply is written here and voiced afterwards by speakLine,
         // which gives the voice only the instruction template, exactly as Test Voice does.
         const wantVoice = Boolean(
-          ONE_PASS_OMNI_VOICE && params.speakSpatialResolver && settings.enableOmniTts && mix?.inRange,
+          ONE_PASS_OMNI_VOICE && params.speakSpatialResolver && omniSpeaksFirst(settings) && mix?.inRange,
         );
 
         // The voice gets the user's instruction template and nothing else about how to speak.
@@ -1386,6 +1393,7 @@ class BrainRouter {
   ): Promise<void> {
     const cleanSpeech = parseDialogueAndNarration(text, villager.name).display;
     if (!cleanSpeech.trim()) return;
+    const said = speakableText(cleanSpeech, this.places);
     // A preview (a voice test in an editor) plays at once on audio of its own: it does not
     // wait behind the world's lines, and pausing the world does not hold it.
     const preview = Boolean(options.preview);
@@ -1400,16 +1408,9 @@ class BrainRouter {
         if (!preview) this.setActiveSpeech(info);
       };
 
-      // A preview of the light voice's recipe skips the voices ahead of it.
-      const lightOnly = Boolean(options.preferLight) && phononEngine.isReady();
-
-      if (
-        !lightOnly &&
-        settings.voiceApiEnabled &&
-        settings.voiceProvider &&
-        settings.voiceProvider !== 'local-omni-webspeech' &&
-        settings.voiceApiUrl?.trim()
-      ) {
+      // Each engine is a step that says whether it spoke; they are tried in the chosen order.
+      const tryApi = async (): Promise<boolean> => {
+        if (!voiceApiReady(settings) || !settings.voiceProvider || !settings.voiceApiUrl) return false;
         setActiveSpeech({
           speakerId: villager.id,
           speakerName: villager.name,
@@ -1423,7 +1424,7 @@ class BrainRouter {
             baseUrl: settings.voiceApiUrl,
             model: settings.voiceApiModel || 'tts-1',
             apiKey: settings.voiceApiKey,
-            text: cleanSpeech,
+            text: said,
             gender: voice.gender,
           });
           if (typeof AudioContext !== 'undefined') {
@@ -1477,7 +1478,7 @@ class BrainRouter {
           if (this.activeSpeechInfo?.speakerId === villager.id && this.activeSpeechInfo?.text === cleanSpeech) {
             setActiveSpeech(null);
           }
-          return;
+          return true;
         } catch (err: any) {
           setActiveSpeech(null);
           this.log({
@@ -1487,9 +1488,11 @@ class BrainRouter {
             detail: err?.message || String(err),
           });
         }
-      }
+        return false;
+      };
 
-      if (!lightOnly && settings.enableOmniTts && omniEngine.isReady()) {
+      const tryOmni = async (): Promise<boolean> => {
+        if (!omniEngine.isReady()) return false;
         const previewCtx = preview && typeof AudioContext !== 'undefined' ? new AudioContext() : undefined;
         const player = new StreamingPcmPlayer(
           omniEngine.audioSampleRate,
@@ -1514,7 +1517,7 @@ class BrainRouter {
         });
         try {
           const res = await omniEngine.synthesizeSpeech(
-            cleanSpeech,
+            said,
             {
               voiceStyle: villager.voiceStyle,
               gender: voice.gender,
@@ -1540,7 +1543,7 @@ class BrainRouter {
           if (this.activeSpeechInfo?.speakerId === villager.id && this.activeSpeechInfo?.text === cleanSpeech) {
             setActiveSpeech(null);
           }
-          return;
+          return true;
         } catch (err: any) {
           player.stop();
           await previewCtx?.close().catch(() => undefined);
@@ -1556,11 +1559,13 @@ class BrainRouter {
             detail: err?.message || String(err),
           });
         }
-      }
+        return false;
+      };
 
       // The light voice (Phonon 31M) when Omni is not loaded: each character in a voice recipe of
       // their own, streamed as it is made.
-      if (settings.enableOmniTts !== false && phononEngine.isReady()) {
+      const tryPhonon = async (): Promise<boolean> => {
+        if (!phononEngine.isReady()) return false;
         const previewCtx = preview && typeof AudioContext !== 'undefined' ? new AudioContext() : undefined;
         const recipe = phononRecipeFor(villager);
         // A flushed or stopped line stops being made, not only heard.
@@ -1590,7 +1595,7 @@ class BrainRouter {
         });
         try {
           const started = Date.now();
-          await phononEngine.speak(cleanSpeech, recipe, {
+          await phononEngine.speak(said, recipe, {
             speed: voice.speakingRate,
             onAudio: (pcm) => player.push(pcm),
             signal: making.signal,
@@ -1607,7 +1612,7 @@ class BrainRouter {
           if (this.activeSpeechInfo?.speakerId === villager.id && this.activeSpeechInfo?.text === cleanSpeech) {
             setActiveSpeech(null);
           }
-          return;
+          return true;
         } catch (err: any) {
           player.stop();
           if (this.activePlayer === player) {
@@ -1616,19 +1621,21 @@ class BrainRouter {
           }
           setActiveSpeech(null);
           // Stopped on purpose (flushed): nothing more to say.
-          if (making.signal.aborted) return;
+          if (making.signal.aborted) return true;
           this.log({ channel: 'audio', level: 'warn', title: 'Light voice failed', detail: err?.message || String(err) });
         } finally {
           await previewCtx?.close().catch(() => undefined);
         }
-      }
+        return false;
+      };
 
       // The older light voice (Kokoro-82M), where Phonon cannot run.
-      if (settings.enableOmniTts !== false && kokoroEngine.isReady()) {
+      const tryKokoro = async (): Promise<boolean> => {
+        if (!kokoroEngine.isReady()) return false;
         const previewCtx = preview && typeof AudioContext !== 'undefined' ? new AudioContext() : undefined;
         try {
           const kokoroVoice = kokoroVoiceFor(villager.id, voice);
-          const { audio, sampleRate } = await kokoroEngine.synthesize(cleanSpeech, kokoroVoice, voice.speakingRate);
+          const { audio, sampleRate } = await kokoroEngine.synthesize(said, kokoroVoice, voice.speakingRate);
           // Speed is the model's own; the player adds only pitch and warmth.
           const player = new StreamingPcmPlayer(
             sampleRate,
@@ -1663,16 +1670,17 @@ class BrainRouter {
           if (this.activeSpeechInfo?.speakerId === villager.id && this.activeSpeechInfo?.text === cleanSpeech) {
             setActiveSpeech(null);
           }
-          return;
+          return true;
         } catch (err: any) {
           setActiveSpeech(null);
           this.log({ channel: 'audio', level: 'warn', title: 'Light voice failed', detail: err?.message || String(err) });
         } finally {
           await previewCtx?.close().catch(() => undefined);
         }
-      }
+        return false;
+      };
 
-      if (settings.enableWebSpeechFallback) {
+      const tryBrowser = async (): Promise<boolean> => {
         setActiveSpeech({
           speakerId: villager.id,
           speakerName: villager.name,
@@ -1687,12 +1695,24 @@ class BrainRouter {
           detail: `${cleanSpeech} [vol ${Math.round(initialMix.gain * 100)}%]`,
         });
         try {
-          await speakWebSpeechAsync(cleanSpeech, initialMix.gain, voice, { ignorePause: preview, bus: busFor(villager) });
+          await speakWebSpeechAsync(said, initialMix.gain, voice, { ignorePause: preview, bus: busFor(villager) });
         } finally {
           if (this.activeSpeechInfo?.speakerId === villager.id && this.activeSpeechInfo?.text === cleanSpeech) {
             setActiveSpeech(null);
           }
         }
+        return true;
+      };
+
+      const steps: Record<VoiceEngineStep, () => Promise<boolean>> = {
+        api: tryApi,
+        omni: tryOmni,
+        phonon: tryPhonon,
+        kokoro: tryKokoro,
+        browser: tryBrowser,
+      };
+      for (const step of voiceOrder(settings, { preferLight: options.preferLight })) {
+        if (await steps[step]()) return;
       }
     };
     await (preview ? turn() : this.enqueueSpeechTurn(turn));
@@ -1801,8 +1821,11 @@ class BrainRouter {
       `Respond naturally to the visitor in 1 to 2 short spoken sentences. NEVER utter or prefix your own name.`,
     ].join(' ');
 
+    // Omni voices its reply as it writes it when it is the voice that speaks first; otherwise
+    // the reply is written here and spoken by the chosen voice afterwards.
+    const omniVoice = omniSpeaksFirst(params.settings);
     const runReply = async () => {
-      const player = params.settings.enableOmniTts
+      const player = omniVoice
         ? new StreamingPcmPlayer(
             omniEngine.audioSampleRate,
             () => {
@@ -1822,7 +1845,7 @@ class BrainRouter {
         const res = await omniEngine.respondMultimodal({
           systemPrompt,
           audio: params.audioBuffer,
-          voice: params.settings.enableOmniTts,
+          voice: omniVoice,
           onTextChunk: params.onTextChunk,
           onAudioChunk: (pcm) => player?.push(pcm),
         });
@@ -1850,11 +1873,16 @@ class BrainRouter {
       }
     };
 
-    if (params.settings.enableOmniTts) {
+    if (omniVoice) {
       const turned = await this.enqueueSpeechTurn(runReply);
       if (turned) return turned;
+      return runReply();
     }
-    return runReply();
+    const reply = await runReply();
+    if (voiceOn(params.settings) && reply.replyText.trim()) {
+      await this.speakLine(reply.replyText, params.villager, params.settings);
+    }
+    return reply;
   }
 }
 

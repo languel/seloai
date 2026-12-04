@@ -88,7 +88,7 @@ function hash(s: string): number {
 }
 
 /** The narrator's voice when none is set: full and close, a reader by the fire. */
-export const NARRATOR_PHONON_VOICE = 'Bryony';
+export const NARRATOR_PHONON_VOICE = 'Old Mortlake';
 
 
 /**

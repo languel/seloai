@@ -604,6 +604,7 @@ export function createBalkanMythVillagers(): VillagerConfig[] {
         pitchSemitones: -1,
         speakingRate: 0.98,
         warmthDb: 2,
+        phonon: { voice: 'Toby' },
       },
       homeTile: { x: 32, y: 23 },
       speed: 1.75,

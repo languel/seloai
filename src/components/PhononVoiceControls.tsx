@@ -22,7 +22,8 @@ function label(v: PhononCatalogVoice): string {
   return `${v.name} · ${accent}${v.age ? `, ${v.age.toLowerCase()}` : ''}`;
 }
 
-function VoiceOptions() {
+/** The catalog as grouped options for a voice select. */
+export function PhononVoiceOptions() {
   return (
     <>
       {GROUPS.map((g) => (
@@ -122,7 +123,7 @@ export function PhononVoiceControls({ villager, settings, onChange }: Props) {
             onChange={(e) => set({ voice: e.target.value })}
             className="w-full rounded border border-borderFolk bg-surface px-2.5 py-1.5 text-xs"
           >
-            <VoiceOptions />
+            <PhononVoiceOptions />
           </select>
           {description ? <p className="mt-1 text-[11px] text-muted">{description}</p> : null}
         </div>
@@ -140,7 +141,7 @@ export function PhononVoiceControls({ villager, settings, onChange }: Props) {
             className="w-full rounded border border-borderFolk bg-surface px-2.5 py-1.5 text-xs"
           >
             <option value="">Nothing</option>
-            <VoiceOptions />
+            <PhononVoiceOptions />
           </select>
           {recipe.blend ? (
             <div className="mt-1.5">

@@ -144,3 +144,31 @@ export function parseDialogueAndNarration(
     display: spoken || narration.join(' ') || thoughts.join(' ') || cleaned,
   };
 }
+
+/** How a place is said aloud: "Well" is "the well", "Yunak Oak Bridge" is "the Yunak Oak Bridge". */
+export function spokenPlaceName(label: string): string {
+  const name = label.trim();
+  if (/^(the|a|an)\s/i.test(name) || /^\S+['’]s\s/.test(name)) return name;
+  return `the ${/\s/.test(name) ? name : name.toLowerCase()}`;
+}
+
+/**
+ * A line as it should be heard. A place tag is said as the place's name when the place is known
+ * ("#LamiaWell" is "the well"), or else as words ("#old-mill" is "old mill", "#KhoroStar" is
+ * "Khoro Star"); never as "hashtag". A "the" already before the tag is not said twice. The
+ * written line keeps its tags.
+ */
+export function speakableText(text: string, places: readonly { tag?: string; label: string }[] = []): string {
+  const byTag = new Map(places.filter((p) => p.tag).map((p) => [p.tag!.toLowerCase(), p.label]));
+  return text
+    .replace(/(\b(?:the|a|an)\s+)?#([\p{L}\p{N}][\p{L}\p{N}_'’-]*)/giu, (_full, article: string | undefined, tag: string) => {
+      const label = byTag.get(tag.toLowerCase());
+      if (!label) return `${article ?? ''}${tag.replace(/[-_]+/g, ' ').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')}`;
+      const said = spokenPlaceName(label);
+      return article ? `${article}${said.replace(/^(the|a|an)\s+/i, '')}` : said;
+    })
+    .replace(/#/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.;!?])/g, '$1')
+    .trim();
+}

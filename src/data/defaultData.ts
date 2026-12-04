@@ -290,6 +290,7 @@ export const DEFAULT_MODEL_SETTINGS: ModelSettings = {
   imageGenModel: 'agent-image-tool',
   enableOmniTts: true,
   enableWebSpeechFallback: true,
+  voiceEngine: 'light',
   proximityRadiusTiles: 9,
   eavesdropSpeech: true,
   eavesdropThoughts: false,

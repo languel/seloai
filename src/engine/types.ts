@@ -378,6 +378,8 @@ export type ImageGenProvider =
   | 'comfyui'
   | 'custom';
 
+export type VoiceEngineChoice = 'auto' | 'omni' | 'light' | 'api' | 'browser';
+
 export interface ModelSettings {
   brainEngine: BrainEngineKind;
   textModelId: string;
@@ -402,8 +404,12 @@ export interface ModelSettings {
   imageGenUrl?: string;
   imageGenApiKey?: string;
   imageGenModel?: string;
+  /** Speak lines aloud (shown as "Speak lines aloud"; the name is historical). */
   enableOmniTts: boolean;
+  /** When no chosen or loaded voice can speak, use the browser's built-in voice. */
   enableWebSpeechFallback: boolean;
+  /** Which voice speaks first (voiceChoice.ts). Unset: automatic. */
+  voiceEngine?: VoiceEngineChoice;
   /** Eavesdrop hearing radius in tiles (0 = off, 1–24 = local radius, >=90 = whole map) */
   proximityRadiusTiles: number;
   /** Hear spoken villager dialogue within eavesdrop radius */

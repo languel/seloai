@@ -51,11 +51,13 @@ describe('assignPhononRecipes', () => {
     const cast = [chosen, ...Array.from({ length: 12 }, (_, i) => person(`f${i}`, 'female'))];
     const out = assignPhononRecipes(cast);
     expect(out.get('a')).toEqual({ voice: 'Delia' });
-    // 13 everyday women's voices less the narrator's and Delia leave 11 for the 12 others: one shares.
+    // The everyday women's voices less Delia (the narrator's is a character voice) go to the
+    // others first; once they run out, voices are shared.
+    const women = PHONON_VOICES.filter((v) => !v.character && v.gender === 'female').length;
     const others = cast.slice(1).map((c) => out.get(c.id)!);
     const fresh = others.filter((r) => !r.weight);
-    expect(fresh).toHaveLength(11);
-    expect(new Set(fresh.map((r) => r.voice)).size).toBe(11);
+    expect(fresh).toHaveLength(Math.min(12, women - 1));
+    expect(new Set(fresh.map((r) => r.voice)).size).toBe(fresh.length);
     expect(fresh.every((r) => r.voice !== 'Delia' && r.voice !== NARRATOR_PHONON_VOICE)).toBe(true);
   });
 

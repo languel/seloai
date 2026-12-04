@@ -27,6 +27,22 @@ const DB_NAME = 'seloai-db';
 const DB_VERSION = 1;
 const STORE_NAME = 'state';
 
+
+/**
+ * Saves from before the voice choice: "Omni TTS" off used to leave the voice API and the
+ * browser's voice speaking. Now that switch is the voice's on/off, so such a save keeps its
+ * voice on and chooses the voice that spoke.
+ */
+export function voiceChoiceFromOld(raw: Partial<ModelSettings>): Partial<ModelSettings> {
+  if (raw.voiceEngine || raw.enableOmniTts !== false) return {};
+  if (raw.voiceApiEnabled && raw.voiceProvider && raw.voiceProvider !== 'local-omni-webspeech' && raw.voiceApiUrl?.trim())
+    return { enableOmniTts: true, voiceEngine: 'api' };
+  // Both voices off was silence, and stays so.
+  if (raw.enableWebSpeechFallback === false) return {};
+  // Omni's voice was off but the browser spoke: the light voice now, with the browser behind it.
+  return { enableOmniTts: true, voiceEngine: 'light' };
+}
+
 export type CharacterHistoriesMap = Record<
   string,
   { memories: MemoryEntry[]; currentIntention?: string; worldFeed?: string[] }
@@ -190,6 +206,7 @@ export async function loadPersistedState(): Promise<PersistedVillageState> {
           autoLoadCachedModel:
             rawSettings.autoLoadCachedModel ?? DEFAULT_MODEL_SETTINGS.autoLoadCachedModel,
           proximityRadiusTiles: Math.max(0, Math.min(EAVESDROP_WHOLE_MAP_RADIUS, radius)),
+          ...voiceChoiceFromOld(rawSettings),
           narratorVoice: {
             ...DEFAULT_MODEL_SETTINGS.narratorVoice,
             ...(oldVoices ? {} : (stored.modelSettings?.narratorVoice ?? {})),
