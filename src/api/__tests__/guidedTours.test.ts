@@ -18,7 +18,7 @@ describe('guided tours', () => {
       const steps = tour.steps({ cast, map });
       expect(steps.length).toBeGreaterThan(10);
       for (const step of steps) {
-        if (typeof step.wait === 'number') continue;
+        if (typeof step.wait === 'number' || typeof step.wait_for === 'string') continue;
         const tool = Object.keys(step).find((k) => known.has(k));
         expect(tool, JSON.stringify(step)).toBeTruthy();
         expect(changing.has(tool!), `${tour.id} changes things: ${tool}`).toBe(false);
@@ -33,12 +33,16 @@ describe('guided tours', () => {
     expect(text).not.toContain('This is The Scribe');
   });
 
-  it('opens a showcase with what seloai is, then lets the story play', () => {
-    const steps = GUIDED_TOURS.find((t) => t.id === 'showcase')!.steps({ cast, map });
-    const lines = steps.filter((s) => typeof s.narrate === 'string').map((s) => s.narrate as string);
-    expect(lines[0]).toContain('seloai');
-    expect(steps.at(-1)).toEqual({ ui_action: { action: 'play' } });
-    expect(JSON.stringify(steps)).not.toContain('pointer');
+  it('starts a showcase with the story, then says how seloai works, then goes back to it', () => {
+    for (const id of ['showcase', 'showcase-detailed']) {
+      const steps = GUIDED_TOURS.find((t) => t.id === id)!.steps({ cast, map });
+      const json = steps.map((s) => JSON.stringify(s));
+      const firstPlay = json.indexOf(JSON.stringify({ ui_action: { action: 'play' } }));
+      const tech = json.findIndex((s) => s.includes('What you are watching is seloai'));
+      expect(firstPlay).toBeGreaterThan(-1);
+      expect(tech).toBeGreaterThan(firstPlay);
+      expect(steps.at(-1)).toEqual({ ui_action: { action: 'play' } });
+    }
   });
 
   it('can be started by Spinner', () => {

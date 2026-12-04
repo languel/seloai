@@ -89,11 +89,20 @@ export function WelcomeGuide({ onNext }: { onNext: () => void }) {
           <button
             type="button"
             onClick={() => void startTour('showcase')}
-            title="For an exhibition or a festival: a minute on what seloai is, then the story plays"
+            title="For an exhibition or a festival: the story starts, then a short word on how seloai works"
             className="inline-flex items-center gap-1.5 rounded-sm border border-crimson px-3 py-1.5 text-[13px] font-semibold text-crimson hover:bg-crimson/5"
           >
             <Play className="h-4 w-4" />
-            Showcase intro
+            Showcase, short
+          </button>
+          <button
+            type="button"
+            onClick={() => void startTour('showcase-detailed')}
+            title="For an exhibition or a festival: the story starts, then how seloai works, shown part by part"
+            className="inline-flex items-center gap-1.5 rounded-sm border border-crimson px-3 py-1.5 text-[13px] font-semibold text-crimson hover:bg-crimson/5"
+          >
+            <Play className="h-4 w-4" />
+            Showcase, detailed
           </button>
           <span className="text-[12px] text-muted">
             About {tour.minutes} minutes, narrated. The village holds still while it runs; press <kbd>Esc</kbd> or <em>Stop tour</em> to

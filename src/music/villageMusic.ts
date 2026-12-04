@@ -120,12 +120,16 @@ class VillageMusic {
     return this.on;
   }
 
-  /** Turns the music on or off (remembered on this device). Call from a click, so audio may start. */
-  setEnabled(on: boolean) {
+  /**
+   * Turns the music on or off (remembered on this device, unless remember is false: a played
+   * performance turns it on without changing the viewer's own choice). Call from a click, so
+   * audio may start.
+   */
+  setEnabled(on: boolean, { remember = true }: { remember?: boolean } = {}) {
     if (on !== this.on) this.log(on ? 'on' : 'off', on ? 'the music is on' : 'the music is off');
     this.on = on;
     try {
-      localStorage.setItem(PREF, on ? '1' : '0');
+      if (remember) localStorage.setItem(PREF, on ? '1' : '0');
     } catch {
       // private mode
     }

@@ -17,6 +17,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { captureView } from './app/viewCapture';
 import { startPlayerBridge } from './app/player';
 import { PLAYER_MODE } from './app/playerMode';
+import { TitleSequence } from './components/TitleSequence';
 import { registerControls, type AppControls } from './app/uiControl';
 import PiPanel from './components/PiPanel';
 import AgentOverlay from './components/AgentOverlay';
@@ -1584,6 +1585,7 @@ export function App() {
           </button>
         </form>
       </dialog>
+      {PLAYER_MODE ? <TitleSequence /> : null}
     </div>
     </StitchScope>
   );

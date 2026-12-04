@@ -1,6 +1,6 @@
 /**
  * The built-in guided tours: narrated walkthroughs of SeloAI, run as performances (see `perform`
- * in uiTools.ts) with the pointer, stitched drawings and the guide's voice (Freya, on the light voice). A tour holds the
+ * in uiTools.ts) with the pointer, stitched drawings and the Traveler's voice (Freya on the light voice, unless changed). A tour holds the
  * village still while it runs and can be stopped at any time (its Stop button, or Escape).
  *
  * Steps are made for the world that is open, so the tour can point at a real character and a
@@ -137,49 +137,114 @@ const welcome: GuidedTour = {
   },
 };
 
+/** The characters of a world, without the Scribe and the visitor. */
+function villagersOf(cast: VillagerConfig[]): VillagerConfig[] {
+  return cast.filter((c) => c.id !== 'narrator' && c.role !== 'Traveler' && c.id !== 'player');
+}
+
+/** The story first: the situation in two lines, then the village plays for a while. */
+function storyOpening({ cast, map }: TourContext, watchSeconds: number): Record<string, unknown>[] {
+  const people = villagersOf(cast);
+  const lamia = people.find((c) => c.id === 'lamia');
+  const someone = lamia ?? people[0];
+  const zmeyovo = /^zmeyovo/i.test(map.name ?? '') && lamia;
+  return [
+    view('village'),
+    { clear_drawings: {} },
+    { ui_action: { action: 'pause' } },
+    { ui_action: { action: 'camera', focus: 'the whole map', move: 'glide' } },
+    ...(someone
+      ? [
+          { ui_action: { action: 'camera', focus: someone.name, zoom: 2.2, follow: false } },
+          arrow(someone.name, someone.role ? `${someone.name}, ${someone.role}` : someone.name, 9),
+          {
+            narrate: zmeyovo
+              ? 'This is Zmeyovo, a village in drought. The Lamia, a serpent, has coiled around the well, and she will not let the water go without a sacrifice.'
+              : `This is ${map.name || 'the village'}, and this is ${someone.name}.`,
+          },
+        ]
+      : []),
+    { narrate: people.length > 1 ? `${people.length} people live through it, each wanting something different. Let us watch for a while.` : 'Let us watch for a while.' },
+    // The band opens the piece and gives way to the story.
+    { ui_action: { action: 'music_fade', to: 0, seconds: 6 } },
+    { clear_drawings: {} },
+    { ui_action: { action: 'story_camera', on: true } },
+    { ui_action: { action: 'play' } },
+    { wait: watchSeconds },
+    // Step in between lines, not over one.
+    { wait_for: 'quiet', timeout: 20 },
+    { ui_action: { action: 'pause' } },
+    { ui_action: { action: 'story_camera', on: false } },
+  ];
+}
+
+/** Back to the story, with the camera following it. */
+const backToTheStory = (line: string) => [
+  { clear_drawings: {} },
+  { narrate: line },
+  { ui_action: { action: 'story_camera', on: true } },
+  { ui_action: { action: 'play' } },
+];
+
 /**
- * For a showcase, an exhibition or a festival screen: a short word on what seloai is, then the
- * story itself, with the camera following it. It points at no buttons.
+ * For a showcase, an exhibition or a festival screen, short: the story starts, then a pause
+ * for what seloai is and how it works, then the story goes on. It points at no buttons.
  */
 const showcase: GuidedTour = {
   id: 'showcase',
-  title: 'seloai, in a minute',
-  minutes: 1.5,
-  steps: ({ cast, map }) => {
-    const zmeyovo = /^zmeyovo/i.test(map.name ?? '');
-    const people = cast.filter((c) => c.id !== 'narrator' && c.role !== 'Traveler' && c.id !== 'player');
-    const lamia = people.find((c) => c.id === 'lamia');
-    const someone = lamia ?? people[0];
+  title: 'seloai, in brief',
+  minutes: 2,
+  steps: (ctx) => [
+    ...storyOpening(ctx, 45),
+    { ui_action: { action: 'camera', focus: 'the whole map', move: 'glide' } },
+    { narrate: 'What you are watching is seloai, an environment for social simulation and storytelling. It runs entirely in a web browser.' },
+    { narrate: 'Nothing here is scripted. A small language model, running on this computer, plays every character: what they think, what they say, and what they remember.' },
+    { narrate: 'A story engine decides who meets and for how long, the Scribe tells what happened, and a folk band composes the music live from the mood of the story.' },
+    { narrate: 'The whole world, from the houses to the stitches, is made in code.' },
+    ...backToTheStory('Now, back to the village.'),
+  ],
+};
+
+/**
+ * The same, in detail: after the story starts, the guide shows how it is made, each part
+ * where it can be seen (a character, the Scribe's words, the Loom, the World Editor).
+ */
+const showcaseDetailed: GuidedTour = {
+  id: 'showcase-detailed',
+  title: 'seloai, in detail',
+  minutes: 5,
+  steps: (ctx) => {
+    const people = villagersOf(ctx.cast);
+    const someone = people.find((c) => c.id !== 'lamia') ?? people[0];
     return [
-      view('village'),
-      { clear_drawings: {} },
+      ...storyOpening(ctx, 60),
       { ui_action: { action: 'camera', focus: 'the whole map', move: 'glide' } },
-      { narrate: 'This is seloai, an environment for social simulation and storytelling. It runs entirely in a web browser.' },
-      { narrate: 'A small language model, running on this computer, plays every character. A story engine decides who meets and what follows, and a folk band composes the music live from the mood of the story.' },
-      { narrate: 'The world is sewn like folk embroidery, and all of it is made in code: the houses, the river, the stitches and the songs.' },
-      { narrate: 'Nothing is scripted. You set up a place, its people and a situation, let it run, step in when you like, and watch what comes of it.' },
+      { narrate: 'What you are watching is seloai, an environment for social simulation and storytelling. It runs entirely in a web browser, with nothing to install.' },
       ...(someone
         ? [
             { ui_action: { action: 'camera', focus: someone.name, zoom: 2.2, follow: false } },
-            arrow(someone.name, someone.role ? `${someone.name}, ${someone.role}` : someone.name, 9),
-            {
-              narrate: zmeyovo && lamia
-                ? 'This is Zmeyovo. A drought has come, and the Lamia, a serpent, has coiled around the village well. She will not let the water go without a sacrifice.'
-                : `This is ${map.name || 'the village'}, and this is ${someone.name}.`,
-            },
+            arrow(someone.name, someone.name, 12),
+            { narrate: `Each character, like ${someone.name}, is written in a few lines: who they are, what they want right now, and what they keep hidden.` },
           ]
         : []),
-      { ui_action: { action: 'camera', focus: 'the whole map', move: 'glide' } },
-      {
-        narrate: people.length > 1
-          ? `${people.length} people live through it, and each wants something different. Let us listen.`
-          : 'Let us listen.',
-      },
+      { narrate: 'A small language model, about two billion parameters, plays all of them here in the browser. It decides what each one thinks and says, keeps their memories, and speaks in their own voice. Nothing they say is written in advance.' },
       { clear_drawings: {} },
-      { ui_action: { action: 'story_camera', on: true } },
-      { ui_action: { action: 'play' } },
+      { ui_action: { action: 'camera', focus: 'the whole map', move: 'glide' } },
+      ring("Show the Scribe's subtitles", "The Scribe's words", 9),
+      { narrate: 'The same model plays the Scribe, who tells the story as it unfolds. Its words are sewn along the bottom of the cloth.' },
+      { narrate: 'A story engine runs the world clock. It decides who meets, who talks and for how long, and turns what a visitor says into what the characters do next.' },
+      { narrate: 'The music is a folk band of three, drum, bagpipe and flute, composing live in traditional modes and dance meters. It follows the mood of the story, and goes quiet when someone speaks.' },
+      ...visit('Control Room', [
+        'Every run is kept. The Loom weaves its history into cloth: each character is a thread, each line a stitch, with the music running alongside.',
+        'So a run can be studied like an experiment: change one thing, run it again, and compare.',
+      ]),
+      ...visit('World Editor', [
+        'Places are made in the World Editor, and people in Characters. The whole world is drawn in code, in the manner of folk embroidery.',
+      ]),
+      { narrate: 'A visitor can step in at any time: speak to a character, or send them somewhere, by typing or by voice.' },
+      ...backToTheStory(`Now, back to ${/^zmeyovo/i.test(ctx.map.name ?? '') ? 'Zmeyovo' : 'the village'}.`),
     ];
   },
 };
 
-export const GUIDED_TOURS: GuidedTour[] = [showcase, welcome];
+export const GUIDED_TOURS: GuidedTour[] = [showcase, showcaseDetailed, welcome];

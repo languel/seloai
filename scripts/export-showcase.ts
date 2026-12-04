@@ -1,7 +1,8 @@
 /**
- * Writes the showcase performance as one playable HTML page: Zmeyovo with its cast, opened by
- * the showcase tour (a minute on what seloai is, then the story plays), in the guide's voice.
- *   pnpm export:showcase [-- --out exports/seloai-zmeyovo.html] [--app-url https://…]
+ * Writes the showcase performances as playable HTML pages: Zmeyovo with its cast and the default
+ * voices. The story starts, then the Traveler steps in to say how seloai works, briefly
+ * (…-short.html) or in detail (…-detailed.html), and the story goes on.
+ *   pnpm export:showcase [-- --out exports/seloai-zmeyovo] [--app-url https://…]
  */
 import fs from 'node:fs';
 import { GUIDED_TOURS } from '../src/app/guidedTours';
@@ -15,12 +16,10 @@ function readArg(name: string, fallback: string): string {
   return idx >= 0 && process.argv[idx + 1] ? process.argv[idx + 1] : fallback;
 }
 
-const out = readArg('out', 'exports/seloai-zmeyovo.html');
+const out = readArg('out', 'exports/seloai-zmeyovo').replace(/\.html$/, '');
 const appUrl = readArg('app-url', 'https://languel.github.io/seloai/');
 const pack = findWorldPack(DEFAULT_WORLD_PACK_ID)!.build();
 const cast = pack.cast ?? [];
-const tour = GUIDED_TOURS.find((t) => t.id === 'showcase')!;
-const steps = tour.steps({ cast, map: pack.map });
 const project = exportProjectJson({
   map: pack.map,
   villagers: cast,
@@ -29,17 +28,23 @@ const project = exportProjectJson({
   world: pack.context,
   savedAt: Date.now(),
 });
-const html = playerHtml(
-  {
-    format: 'seloai-performance',
-    version: 1,
-    name: 'seloai: Zmeyovo',
-    about: 'A village sewn like folk embroidery, where characters played by a small AI model live through a drought. Nothing is scripted.',
-    project,
-    steps,
-    world: 'paused',
-  },
-  appUrl,
-);
-fs.writeFileSync(out, html);
-console.log(`${out}: ${Math.round(html.length / 1024)} KB, ${steps.length} steps, plays in ${appUrl}`);
+for (const [suffix, id] of [['short', 'showcase'], ['detailed', 'showcase-detailed']] as const) {
+  const tour = GUIDED_TOURS.find((t) => t.id === id)!;
+  const steps = tour.steps({ cast, map: pack.map });
+  const html = playerHtml(
+    {
+      format: 'seloai-performance',
+      version: 1,
+      name: 'seloai: Zmeyovo',
+      about: 'A village sewn like folk embroidery, where characters played by a small AI model live through a drought. Nothing is scripted.',
+      titleCard: { title: 'seloai', subtitle: 'Zmeyovo', tagline: 'a village in drought' },
+      project,
+      steps,
+      world: 'paused',
+    },
+    appUrl,
+  );
+  const file = `${out}-${suffix}.html`;
+  fs.writeFileSync(file, html);
+  console.log(`${file}: ${Math.round(html.length / 1024)} KB, ${steps.length} steps, about ${tour.minutes} min, plays in ${appUrl}`);
+}

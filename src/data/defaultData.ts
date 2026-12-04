@@ -320,6 +320,8 @@ export const DEFAULT_MODEL_SETTINGS: ModelSettings = {
     pitchSemitones: 0,
     speakingRate: 1.0,
     warmthDb: 0,
+    // The Traveler narrates tours and performances: Freya, apart from the Scribe's voice.
+    phonon: { voice: 'Freya' },
   },
   speakPlayerLines: false,
   worldLanguage: 'English',
