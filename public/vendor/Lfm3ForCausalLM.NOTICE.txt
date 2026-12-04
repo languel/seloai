@@ -6,4 +6,4 @@ License of the Space: Apache-2.0. The library includes Hugging Face tokenization
 Model: LiquidAI/LFM3-1.7B-GGUF. The weights are not bundled: they download on first use from
 Hugging Face and remain subject to their repository's terms (the LFM Open License).
 
-Used by SeloAI's in-app agent, Pi (src/agent/).
+Used by seloai's in-app agent, Pi (src/agent/).

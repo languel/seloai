@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Launcher for the SeloAI MCP stdio server. The server itself (mcp/server.ts) is TypeScript
+ * Launcher for the seloai MCP stdio server. The server itself (mcp/server.ts) is TypeScript
  * that imports the app's engine directly, so it is loaded through Vite's Node runner here.
  * Nothing is written to stdout before the server starts: stdout carries the protocol.
  */

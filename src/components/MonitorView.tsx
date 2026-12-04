@@ -690,6 +690,7 @@ export const MonitorView: React.FC<MonitorViewProps> = ({
               </label>
               <select
                 id="brain-preset"
+                aria-label="Brain model, in the browser"
                 value={
                   WEBGPU_BRAIN_PRESETS.find(
                     (p) =>
@@ -1066,7 +1067,7 @@ export const MonitorView: React.FC<MonitorViewProps> = ({
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Brain online or on your computer">
             {API_BRAIN_PRESETS.map((p) => (
               <button
                 key={p.provider}

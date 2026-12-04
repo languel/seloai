@@ -239,7 +239,7 @@ export function buildPiApiRequest(
     headers: {
       'Content-Type': 'application/json',
       ...(key ? { Authorization: `Bearer ${key}` } : {}),
-      ...(provider === 'openrouter' && typeof globalThis.location !== 'undefined' ? { 'HTTP-Referer': globalThis.location.origin, 'X-Title': 'SeloAI' } : {}),
+      ...(provider === 'openrouter' && typeof globalThis.location !== 'undefined' ? { 'HTTP-Referer': globalThis.location.origin, 'X-Title': 'seloai' } : {}),
     },
     body: {
       model: settings.localApiModel,

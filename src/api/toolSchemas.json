@@ -1,7 +1,7 @@
 [
   {
     "name": "get_world_state",
-    "description": "Get the complete current SeloAI world snapshot: map metadata, POIs (#tags), spawn points, all villagers and runtime positions/states/motives, focal worldline POV, recent conversations, and redacted backend settings.",
+    "description": "Get the complete current seloai world snapshot: map metadata, POIs (#tags), spawn points, all villagers and runtime positions/states/motives, focal worldline POV, recent conversations, and redacted backend settings.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -502,7 +502,7 @@
   },
   {
     "name": "instruct_world",
-    "description": "Send a message or director instruction into SeloAI supporting @Name, @all, @world, @Scribe, and #POI tags (e.g. \"@Mara go to #Plaza\" or \"@all gather by #Forge\").",
+    "description": "Send a message or director instruction into seloai supporting @Name, @all, @world, @Scribe, and #POI tags (e.g. \"@Mara go to #Plaza\" or \"@all gather by #Forge\").",
     "inputSchema": {
       "type": "object",
       "required": [
@@ -870,7 +870,7 @@
   },
   {
     "name": "import_bundle",
-    "description": "Import any SeloAI JSON payload (project, level, characters, characters-with-histories, or database).",
+    "description": "Import any seloai JSON payload (project, level, characters, characters-with-histories, or database).",
     "inputSchema": {
       "type": "object",
       "required": [

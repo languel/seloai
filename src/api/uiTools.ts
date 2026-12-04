@@ -4,7 +4,7 @@
  * buttons and opens menus by name, drawings over the world and the interface, narration in
  * the Traveler's voice (Freya, on the light voice) with a caption, scripted performances made of all of these with waits
  * between them, and recording it all to a video. Made so an agent (Spinner, or one outside
- * over MCP or WebMCP) can give a walkthrough of SeloAI, or stage a scene like a play.
+ * over MCP or WebMCP) can give a walkthrough of seloai, or stage a scene like a play.
  */
 import { brainRouter } from '../ai/brainRouter';
 import { lightVoice } from '../ai/lightVoice';
@@ -176,15 +176,15 @@ export const UI_TOOL_DEFINITIONS: SeloToolDefinition[] = [
   {
     name: 'export_performance',
     description:
-      'Save a performance as one playable HTML file: the current world (place, characters, story; no keys, no conversations) and the script (same steps as perform). Opening the file shows a Play button; it plays in SeloAI online (or app_url), in a player that saves nothing. For a video instead, use perform with record.',
+      'Save a performance as one playable HTML file: the current world (place, characters, story; no keys, no conversations) and the script (same steps as perform). Opening the file shows a Play button; it plays in seloai online (or app_url), in a player that saves nothing. For a video instead, use perform with record.',
     inputSchema: obj(
       {
         name: str('The title of the performance.'),
-        about: str('A line under the title on the Play screen (default: "A performance made in SeloAI.").'),
+        about: str('A line under the title on the Play screen (default: "A performance made in seloai.").'),
         title_card: obj({ title: str('The big word, sewn first.'), subtitle: str('Sewn in gold under it.'), tagline: str('A short line under that.') }),
         steps: { type: 'array', items: { type: 'object' } },
         world: str('paused (default) or running, as for perform.'),
-        app_url: str('Where SeloAI is served (default: the published app).'),
+        app_url: str('Where seloai is served (default: the published app).'),
       },
       ['name', 'steps'],
     ),
@@ -193,7 +193,7 @@ export const UI_TOOL_DEFINITIONS: SeloToolDefinition[] = [
   { name: 'stop_performance', description: 'Stop the running performance (and save its recording).', inputSchema: obj({}) },
   {
     name: 'guided_tour',
-    description: 'Start one of the built-in narrated tours of SeloAI: "welcome" (for someone new: what SeloAI is, loading a voice and a brain, and how to use it) "showcase" (for an exhibition or a festival: the story starts, then a short word on how seloai works, then the story goes on) or "showcase-detailed" (the same, showing each part: a character, the Scribe, the Loom, the World Editor). Runs in the background with a Stop button.',
+    description: 'Start one of the built-in narrated tours of seloai: "welcome" (for someone new: what seloai is, loading a voice and a brain, and how to use it) "showcase" (for an exhibition or a festival: the story starts, then a short word on how seloai works, then the story goes on) or "showcase-detailed" (the same, showing each part: a character, the Scribe, the Loom, the World Editor). Runs in the background with a Stop button.',
     inputSchema: obj({ tour: str('Which tour: welcome (default), showcase or showcase-detailed.') }),
   },
   {
@@ -350,6 +350,9 @@ interface Run {
   name: string;
   total: number;
   at: number;
+  /** The narrated lines, and how many have begun: what a viewer follows (steps run in bursts). */
+  lines: number;
+  line: number;
   state: 'running' | 'done' | 'stopped' | 'failed';
   results: StepResult[];
   stop: boolean;
@@ -372,9 +375,15 @@ export const subscribePerformance = (fn: () => void) => {
 };
 export const performanceVersion = () => perfVersion;
 
-/** The running performance, for the overlay's progress bar. */
+/**
+ * The running performance, for the overlay's progress bar: counted in narrated lines (the
+ * pointer, drawings and waits between them are not steps a viewer sees), or in steps when it
+ * narrates nothing.
+ */
 export function currentPerformance(): { name: string; at: number; total: number; controls: boolean } | null {
-  return run?.state === 'running' && !run.stop ? { name: run.name, at: run.at, total: run.total, controls: run.controls } : null;
+  if (run?.state !== 'running' || run.stop) return null;
+  const byLine = run.lines > 0;
+  return { name: run.name, at: byLine ? Math.max(1, run.line) : run.at, total: byLine ? run.lines : run.total, controls: run.controls };
 }
 
 /** Stops the running performance at once: its voice, caption, drawings and pointer go too. */
@@ -439,7 +448,8 @@ async function perform(args: Record<string, unknown>, host: UiHost, known: Set<s
   const plan = steps.map((s) => normalise(s, known));
   for (const p of plan) if (p.kind === 'tool' && (p.tool === 'perform' || !known.has(p.tool))) throw new Error(`Unknown or not allowed in a script: "${p.tool}".`);
   const name = String(args.name ?? 'performance');
-  const current: Run = { id: `perf-${Date.now().toString(36)}`, name, total: plan.length, at: 0, state: 'running', results: [], stop: false, controls: args.controls === true };
+  const lines = plan.filter((p) => p.kind === 'tool' && p.tool === 'narrate').length;
+  const current: Run = { id: `perf-${Date.now().toString(36)}`, name, total: plan.length, at: 0, lines, line: 0, state: 'running', results: [], stop: false, controls: args.controls === true };
   run = current;
   perfChanged();
   const record = args.record === 'app' || args.record === 'world' ? (args.record as RecordWhat) : null;
@@ -463,8 +473,9 @@ async function perform(args: Record<string, unknown>, host: UiHost, known: Set<s
       for (let i = 0; i < plan.length; i++) {
         if (current.stop) break;
         current.at = i + 1;
-        perfChanged();
         const p = plan[i];
+        if (p.kind === 'tool' && p.tool === 'narrate') current.line++;
+        perfChanged();
         try {
           if (p.kind === 'wait') {
             await pausable(Math.max(0, Math.min(600, p.seconds)) * 1000);
@@ -924,7 +935,7 @@ export function playerHtml(payload: PerformancePayload, appUrl: string): string 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} · SeloAI</title>
+<title>${title} · seloai</title>
 <style>
   :root { color-scheme: light; }
   html, body { margin: 0; height: 100%; background: #e3d8c2; font-family: Georgia, 'Iowan Old Style', serif; color: #231f1c; }
@@ -944,7 +955,7 @@ export function playerHtml(payload: PerformancePayload, appUrl: string): string 
 <iframe id="app" src="${escapeHtml(url.href)}" allow="autoplay; fullscreen" title="${title}"></iframe>
 <div id="cover"><div class="card">
   <h1>${title}</h1>
-  <p>${escapeHtml(payload.about ?? 'A performance made in SeloAI.')}</p>
+  <p>${escapeHtml(payload.about ?? 'A performance made in seloai.')}</p>
   <button id="play" disabled>Loading…</button>
   <div id="note"></div>
 </div></div>
@@ -984,7 +995,7 @@ export function playerHtml(payload: PerformancePayload, appUrl: string): string 
   var again = document.getElementById('again');
   button.addEventListener('click', play);
   again.addEventListener('click', play);
-  setTimeout(function () { if (!ready) note.textContent = 'Loading SeloAI and its voice from ' + origin + ' (about 45 MB the first time; it needs a connection, and a browser with WebGPU such as Chrome for the best voices).'; }, 8000);
+  setTimeout(function () { if (!ready) note.textContent = 'Loading seloai and its voice from ' + origin + ' (about 45 MB the first time; it needs a connection, and a browser with WebGPU such as Chrome for the best voices).'; }, 8000);
 })();
 </script>
 </body>

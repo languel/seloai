@@ -980,7 +980,7 @@ export function App() {
   if (!ready || !map || !settings || !simRef.current || !playerCustomSprite) {
     return (
       <div className="flex h-full items-center justify-center bg-linen text-sm text-muted">
-        Initializing SeloAI village…
+        Initializing seloai village…
       </div>
     );
   }

@@ -1,5 +1,5 @@
 {
-  "_comment": "SeloAI VillageMap minimal 8x6 template. Grids are column-major [x][y]: bgTiles[layer][x][y]. -1 means transparent/empty.",
+  "_comment": "seloai VillageMap minimal 8x6 template. Grids are column-major [x][y]: bgTiles[layer][x][y]. -1 means transparent/empty.",
   "name": "Selo Meadow Starter",
   "tileDim": 32,
   "width": 8,

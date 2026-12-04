@@ -1,4 +1,4 @@
-# SeloAI art direction and implementation guide
+# seloai art direction and implementation guide
 
 This is the working brief for whoever continues the visual overhaul. It records what the
 owner asked for in their own terms, the decisions already made, how the art system is

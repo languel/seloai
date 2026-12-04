@@ -1,6 +1,6 @@
-# SeloAI Custom Characters, Maps & Generative Asset Guide
+# seloai Custom Characters, Maps & Generative Asset Guide
 
-This guide explains how to author custom characters, tilesets, and maps for **SeloAI**—and includes ready-to-use **reference grid templates** and **prompts** you can send to image generation models (Gemini Image, Flux, Midjourney, ComfyUI) or LLMs.
+This guide explains how to author custom characters, tilesets, and maps for **seloai**—and includes ready-to-use **reference grid templates** and **prompts** you can send to image generation models (Gemini Image, Flux, Midjourney, ComfyUI) or LLMs.
 
 ---
 
@@ -75,7 +75,7 @@ Rules: Orthographic top-down 3/4 RPG perspective, crisp pixel edges, NO anti-ali
 
 ## 4. Map JSON Structure (for LLMs)
 
-SeloAI maps are column-major `[x][y]` (`width` columns, each of length `height`), indexed from `0` left-to-right, top-to-bottom across the tileset:
+seloai maps are column-major `[x][y]` (`width` columns, each of length `height`), indexed from `0` left-to-right, top-to-bottom across the tileset:
 
 ```ts
 tileIndex = tileCol + tileRow * Math.floor(tileSetDimX / tileDim)
@@ -89,7 +89,7 @@ Empty cells use `-1`. When asking an LLM to generate a map, provide `village-map
 
 1. **Downscale with Nearest-Neighbor**: If your image model output is `384×512` (4×) or `1024×1024` (2×), resize it in Photoshop/Aseprite/ImageMagick using `Nearest Neighbor` (`-filter point -resize 96x128` or `512x512`) so pixels stay razor-sharp.
 2. **Make Background Transparent**: Remove the solid background color around sprites and object tiles.
-3. **Upload in SeloAI**:
+3. **Upload in seloai**:
    - **Characters tab** → **Upload Custom Sprite PNG** (preview all 4 walk directions live!).
    - **Level Editor tab** → **Custom PNG** in the Tileset panel (paint & click **Apply to Live Village**).
 
@@ -97,7 +97,7 @@ Empty cells use `-1`. When asking an LLM to generate a map, provide `village-map
 
 ## 6. Tapestry Studio (In-App Digitizer & Output Composer) & `compose_pixel_pattern`
 
-Instead of preparing pixel sheets solely in external tools, you can author tiles and multi-tile **Macro Stamps** directly inside SeloAI:
+Instead of preparing pixel sheets solely in external tools, you can author tiles and multi-tile **Macro Stamps** directly inside seloai:
 
 1. Open the **Tapestry Studio** tab in the top bar:
    - **Create Mode**: Upload any reference illustration or textile motif, pinch-zoom & two-finger pan around details, quantize or trace onto an indexed pixel canvas, paint with the **Sample** palette brush (eyedroppers the reference image underneath into the closest palette color per pixel), remove flat backgrounds via **Chroma-Key** / edge fill, auto-slice motifs, and save patterns into your **Pattern Library** (with live procedural Canvas2D code export).

@@ -1,5 +1,5 @@
 /**
- * The built-in guided tours: narrated walkthroughs of SeloAI, run as performances (see `perform`
+ * The built-in guided tours: narrated walkthroughs of seloai, run as performances (see `perform`
  * in uiTools.ts) with the pointer, stitched drawings and the Traveler's voice (Freya on the light voice, unless changed). A tour holds the
  * village still while it runs and can be stopped at any time (its Stop button, or Escape).
  *
@@ -43,10 +43,10 @@ function aVillager(cast: VillagerConfig[]): VillagerConfig | undefined {
   return cast.find((c) => c.id !== 'narrator' && c.role !== 'Traveler' && c.id !== 'player');
 }
 
-/** What SeloAI is, giving it a voice and a brain, and how to use it: for someone new. */
+/** What seloai is, giving it a voice and a brain, and how to use it: for someone new. */
 const welcome: GuidedTour = {
   id: 'welcome',
-  title: 'Welcome to SeloAI',
+  title: 'Welcome to seloai',
   minutes: 4,
   steps: ({ cast, map }) => {
     const someone = aVillager(cast);
@@ -55,7 +55,7 @@ const welcome: GuidedTour = {
       view('village'),
       panel('storyline'),
       { ui_action: { action: 'camera', focus: 'the whole map', move: 'glide' } },
-      { narrate: 'Welcome to SeloAI. This is a village stitched like folk embroidery, where characters played by AI live their own lives.' },
+      { narrate: 'Welcome to seloai. This is a village stitched like folk embroidery, where characters played by AI live their own lives.' },
       { narrate: 'They walk, meet, argue and talk to each other. You are a visitor, the Traveler, and you can talk to any of them.' },
       ...(someone
         ? [
@@ -86,7 +86,16 @@ const welcome: GuidedTour = {
       { narrate: 'With it, the characters think up what they say and speak it, each in their own voice, and they can hear you through the microphone.' },
       hover('Who speaks: Light voice'),
       ring('Who speaks: Light voice', 'The light voice', 9),
-      { narrate: 'Light voice is smaller. The characters speak, but use lines written for the story.' },
+      { narrate: 'Light voice is smaller, about forty-four megabytes. On its own, the characters speak lines written for the story.' },
+      // With the light voice, any brain can write the lines: scroll down to the choices.
+      { clear_drawings: {} },
+      hover('Brain model, in the browser'),
+      ring('Brain model, in the browser', 'Brains in the browser', 10),
+      { narrate: 'With the light voice, you can choose a different brain to write what they say. These run in the browser too, from very small models to larger ones.' },
+      hover('Brain online or on your computer'),
+      ring('Brain online or on your computer', 'Or your own, or online', 10),
+      { narrate: 'Or connect a brain running on your own computer, such as Ollama or LM Studio, or an online model with your own key.' },
+      { clear_drawings: {} },
       hover('Who speaks: Browser voice'),
       ring('Who speaks: Browser voice', "The browser's voice", 6),
       { narrate: 'Not now uses the browser’s own voice.' },

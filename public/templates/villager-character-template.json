@@ -1,5 +1,5 @@
 {
-  "_comment": "SeloAI VillagerConfig template. Pass this JSON schema to any LLM or LFM3-1.7B to generate new villagers.",
+  "_comment": "seloai VillagerConfig template. Pass this JSON schema to any LLM or LFM3-1.7B to generate new villagers.",
   "id": "v-ivan-potter",
   "name": "Ivan",
   "role": "Ceramics Potter",

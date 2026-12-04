@@ -1,6 +1,6 @@
 /**
- * Help & Guides, in parts: Welcome (what SeloAI is and how to use it, with a guided tour; see
- * guide/WelcomeGuide.tsx) and Make your own story: how to make an interactive story in SeloAI (a
+ * Help & Guides, in parts: Welcome (what seloai is and how to use it, with a guided tour; see
+ * guide/WelcomeGuide.tsx) and Make your own story: how to make an interactive story in seloai (a
  * world, a cast and a story), written for students, with templates to copy or download and
  * prompts for a chat assistant to help draft them.
  */
@@ -154,7 +154,7 @@ const ASSISTANT_PROMPTS: AssistantPrompt[] = [
     id: 'story-pack',
     title: 'Turn my idea into a story',
     when: 'Start here. Paste the Markdown story template after the prompt.',
-    prompt: `You are helping me write a story for SeloAI, an app where AI characters live in a small embroidered world and talk to each other and to me.
+    prompt: `You are helping me write a story for seloai, an app where AI characters live in a small embroidered world and talk to each other and to me.
 
 My story idea: [describe your idea in two or three sentences]
 
@@ -173,7 +173,7 @@ Template:`,
     id: 'cast',
     title: 'Design a cast with clashing goals',
     when: 'When your characters agree too much and nothing happens.',
-    prompt: `Here are the characters of my SeloAI story (JSON below). They agree too much and nothing happens.
+    prompt: `Here are the characters of my seloai story (JSON below). They agree too much and nothing happens.
 Rewrite only their "identity" and "plan" fields so that:
 - every character wants something another one is trying to stop;
 - each has one secret that someone else half-knows;
@@ -186,7 +186,7 @@ Characters:`,
     id: 'lines',
     title: 'Write scripted lines for no-model mode',
     when: 'So the story still works on computers without an AI model.',
-    prompt: `Write storyLines for my SeloAI story pack (JSON below), in this shape:
+    prompt: `Write storyLines for my seloai story pack (JSON below), in this shape:
 "storyLines": { "openingBeats": [...], "closingBeats": [...], "characterLines": { "<id>": { "lines": [...] } }, "sharedLines": [ { "lines": [...], "whenMentioned": ["word"] } ] }
 - openingBeats and closingBeats are one sentence each, in the narrator's voice; use {a}, {b} and {place}.
 - characterLines: 4 lines per character, in their own voice; {partner} is who they talk to. No line may give the whole secret away.
@@ -252,7 +252,7 @@ const MakeStoryGuide: React.FC = () => {
     setGenerating(true);
     setGenOutput('');
     const system =
-      'Return ONLY one valid JSON object for a SeloAI character with fields: id (lowercase, no spaces), name, role, identity (two vivid sentences with one secret), plan (one goal that could clash with someone), voiceStyle, voice {gender: "female" or "male", language (an accent such as Greek or Italian), pitchSemitones (-1 to 1)}, figure {build: "skirted" or "trousered"}.';
+      'Return ONLY one valid JSON object for a seloai character with fields: id (lowercase, no spaces), name, role, identity (two vivid sentences with one secret), plan (one goal that could clash with someone), voiceStyle, voice {gender: "female" or "male", language (an accent such as Greek or Italian), pitchSemitones (-1 to 1)}, figure {build: "skirted" or "trousered"}.';
     const user = `Character idea: ${genConcept.trim()}`;
     try {
       if (omniEngine.isReady()) {
@@ -293,7 +293,7 @@ const MakeStoryGuide: React.FC = () => {
             <h1 className="text-lg font-bold">Make your own interactive story</h1>
           </div>
           <p className="mt-1 text-[13px] text-muted">
-            In SeloAI a small cast of AI characters lives in a world you build, talks to each other, and answers you. You set
+            In seloai a small cast of AI characters lives in a world you build, talks to each other, and answers you. You set
             the place, the people and the trouble; the story grows from what they want and what you do. This guide walks you
             from an empty cloth to a story you can share.
           </p>
@@ -301,7 +301,7 @@ const MakeStoryGuide: React.FC = () => {
         </header>
 
         <Section id="how" title="How a story runs">
-          <p>A story in SeloAI has three parts, each with its own place in the app:</p>
+          <p>A story in seloai has three parts, each with its own place in the app:</p>
           <ul className="list-disc space-y-1 pl-5">
             <li>
               <strong>The world</strong> (World Editor): the place, its houses, river, roads and named places like a well or a

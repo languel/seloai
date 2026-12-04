@@ -1,5 +1,5 @@
 /**
- * Player mode: SeloAI opened by an exported performance (`?player`), to play it. It loads the
+ * Player mode: seloai opened by an exported performance (`?player`), to play it. It loads the
  * performance's world and script from the page around it and never saves anything, so watching
  * a performance cannot touch a viewer's own worlds or settings.
  */

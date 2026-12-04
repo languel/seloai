@@ -36,7 +36,7 @@ function buildAuthHeaders(provider: string, apiKey?: string): Record<string, str
     if (typeof globalThis.location !== 'undefined') {
       headers['HTTP-Referer'] = globalThis.location.origin;
     }
-    headers['X-Title'] = 'SeloAI';
+    headers['X-Title'] = 'seloai';
   }
   return headers;
 }

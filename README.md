@@ -23,7 +23,7 @@ nothing to install. Chrome or Edge works best.
 - **Music engine.** A three-piece folk band composes live from the mood of the story, in
   traditional modes and dance meters, and goes quiet when someone speaks.
 
-Seloai is a virtual village with nothing to win. You set up a situation, run it, see what
+seloai is a virtual village with nothing to win. You set up a situation, run it, see what
 happened, change something and run it again.
 
 ## Studying a run
@@ -47,7 +47,7 @@ file. Spinner, the assistant in the app, can help with any of it, and **Help & G
 own story** walks you through a first one. Other agents can build and drive worlds over MCP, and
 the story engine can run headless from the command line with a fixed seed.
 
-Seloai can also be the base for a game, an interactive piece, a simulation or a social
+seloai can also be the base for a game, an interactive piece, a simulation or a social
 experiment.
 
 ## The demo
@@ -82,7 +82,7 @@ More: [developers](docs/DEVELOPERS.md) · [agents and MCP](docs/AGENTS.md) ·
 
 ## Acknowledgements
 
-Seloai's first prototype started from [AI Town](https://github.com/a16z-infra/ai-town), which was
-inspired by [*Generative Agents*](https://arxiv.org/abs/2304.03442). Seloai has since been rebuilt
+seloai's first prototype started from [AI Town](https://github.com/a16z-infra/ai-town), which was
+inspired by [*Generative Agents*](https://arxiv.org/abs/2304.03442). seloai has since been rebuilt
 from scratch for a different purpose, designing and studying your own simulations. The models are
 LFM3 by [Liquid AI](https://www.liquid.ai) and Kokoro by hexgrad, under their own licences.

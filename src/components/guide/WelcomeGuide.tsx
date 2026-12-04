@@ -1,5 +1,5 @@
 /**
- * Help, part one: SeloAI for someone who has never seen it. What it is, how to give it a voice
+ * Help, part one: seloai for someone who has never seen it. What it is, how to give it a voice
  * and a brain (first, since nothing comes alive without them), what is on the screen, how to
  * watch and take part, Spinner, and saving. Starts with a narrated guided tour of the app.
  * Making a story of your own is the next part (AssetGuideView).
@@ -16,7 +16,7 @@ import type { ModelProgress } from '../../engine/types';
 import { GuideNav, GuideSection } from './GuideSection';
 
 const SECTIONS: Array<[string, string]> = [
-  ['what', 'What SeloAI is'],
+  ['what', 'What seloai is'],
   ['voice-brain', 'First: a voice and a brain'],
   ['screen', 'Finding your way'],
   ['watch', 'Watching the story'],
@@ -70,11 +70,11 @@ export function WelcomeGuide({ onNext }: { onNext: () => void }) {
       <header className="border-b border-borderFolk pb-3">
         <div className="flex items-center gap-2">
           <Compass className="h-5 w-5 text-crimson" />
-          <h1 className="text-lg font-bold">Welcome to SeloAI</h1>
+          <h1 className="text-lg font-bold">Welcome to seloai</h1>
         </div>
         <p className="mt-1 text-[13px] text-muted">
           A village stitched like folk embroidery, where characters played by AI live, talk to each other and talk to you. This part
-          shows what SeloAI is and how to use it. When you know your way around, the next part shows you how to make a story of your
+          shows what seloai is and how to use it. When you know your way around, the next part shows you how to make a story of your
           own.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -113,9 +113,9 @@ export function WelcomeGuide({ onNext }: { onNext: () => void }) {
         <GuideNav label="Welcome sections" sections={SECTIONS} />
       </header>
 
-      <GuideSection id="what" title="What SeloAI is">
+      <GuideSection id="what" title="What seloai is">
         <p>
-          SeloAI (<em>selo</em> is &ldquo;village&rdquo; in Bulgarian) is a small living world. A handful of characters walk around
+          seloai is a small living world. A handful of characters walk around
           a village, meet, argue, gossip and change their minds. Nobody writes their lines: each one is played by an AI model that
           knows who they are, what they want right now, and a secret they keep.
         </p>
@@ -265,7 +265,7 @@ export function WelcomeGuide({ onNext }: { onNext: () => void }) {
 
       <GuideSection id="spinner" title="Spinner, your helper">
         <p>
-          Spinner is an assistant that knows SeloAI and can work it for you. Ask it in plain words, in the <em>Spinner</em> tab or by
+          Spinner is an assistant that knows seloai and can work it for you. Ask it in plain words, in the <em>Spinner</em> tab or by
           writing <code>@Spinner</code> anywhere you can type:
         </p>
         <ul className="list-disc space-y-1 pl-5">

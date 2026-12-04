@@ -969,17 +969,17 @@ export class SeloToolHost {
       }
 
       default:
-        throw new Error(`Unknown SeloAI tool "${name}".`);
+        throw new Error(`Unknown seloai tool "${name}".`);
     }
   }
 }
 
 export const seloToolHost = new SeloToolHost({
   getSimulation: () => {
-    throw new Error('SeloAI simulation is not initialized yet.');
+    throw new Error('seloai simulation is not initialized yet.');
   },
   getMap: () => {
-    throw new Error('SeloAI map is not initialized yet.');
+    throw new Error('seloai map is not initialized yet.');
   },
   getVillagers: () => [],
   getSettings: () => ({ ...DEFAULT_MODEL_SETTINGS }),

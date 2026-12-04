@@ -150,7 +150,7 @@ describe('Agent tools', () => {
     expect(callPayload.world.map.name).toBe('MCP Fortress');
   });
 
-  it('supports all SeloAI tools including tapestry tab, stamps, ASCII pattern composition, and headless MCP parity', async () => {
+  it('supports all seloai tools including tapestry tab, stamps, ASCII pattern composition, and headless MCP parity', async () => {
     let map = createBlankWorldMap('Tool Test', 24, 18);
     let villagers = structuredClone(DEFAULT_VILLAGERS.slice(0, 1));
     let settings = { ...DEFAULT_MODEL_SETTINGS };

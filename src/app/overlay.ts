@@ -247,7 +247,10 @@ export async function pointerDo(target: Anchor, action: PointerAction, value?: s
   let point: { x: number; y: number } | null;
   if ('ui' in target) {
     el = findUi(target.ui);
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Something out of view (or half in it) is brought to the middle, where it can be seen with
+    // what is around it; what is already in view stays where it is.
+    const box = el.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > innerHeight - 40) el.scrollIntoView({ block: 'center', inline: 'nearest' });
     const r = el.getBoundingClientRect();
     point = { x: r.left + Math.min(r.width / 2, 24), y: r.top + r.height / 2 };
   } else point = anchorPoint(target);

@@ -164,7 +164,7 @@ describe('Brain routing and dialogue parsing', () => {
       messages: msgs,
     });
     expect(openrouterSpec.headers.Authorization).toBe('Bearer sk-or-test');
-    expect(openrouterSpec.headers['X-Title']).toBe('SeloAI');
+    expect(openrouterSpec.headers['X-Title']).toBe('seloai');
 
     // Agent image generation callback
     registerAgentImageHandler(async () => 'data:image/png;base64,iVBORw0KGgo=');

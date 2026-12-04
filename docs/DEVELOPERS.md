@@ -1,14 +1,14 @@
-# SeloAI for developers
+# seloai for developers
 
-How SeloAI is built: the models it runs, the tools agents use, the views and their code, data
-formats, the engine, the art system, and how to run, test and deploy it. For what SeloAI is and
+How seloai is built: the models it runs, the tools agents use, the views and their code, data
+formats, the engine, the art system, and how to run, test and deploy it. For what seloai is and
 how to use it, start with the [README](../README.md); for driving it with an agent, see
 [AGENTS.md](AGENTS.md); for the state of the work and where to pick it up, see
 [HANDOFF.md](../HANDOFF.md).
 
 ## Overview
 
-SeloAI is a 100% browser-native AI village sandbox with no backend. All bundled art is generated procedurally by the project itself. All worlds, characters, conversations, and memories persist locally in IndexedDB, while inference runs locally via **WebGPU** (`LFM3-1.7B`, `LFM3-Omni-2B`, `MiniCPM5-2B`, `Bonsai-2 27B`), external **Brain APIs** (`Ollama`, `LM Studio`, `Google Gemini`, `Anthropic Claude`, `OpenAI / ChatGPT`, `GitHub Models`, `OpenRouter`), **External Voice (TTS)**, **Image Generation** (`Agent`, `OpenRouter`, `OpenAI`, `Gemini`, `Local SD / ComfyUI`), or an instant **Story Sim** engine. A core set of world, cast, scenario and data actions is also exposed to AI agents via **WebMCP**, browser/iframe API (`window.seloAI`, `postMessage`), and a stdio **MCP server**.
+seloai is a 100% browser-native AI village sandbox with no backend. All bundled art is generated procedurally by the project itself. All worlds, characters, conversations, and memories persist locally in IndexedDB, while inference runs locally via **WebGPU** (`LFM3-1.7B`, `LFM3-Omni-2B`, `MiniCPM5-2B`, `Bonsai-2 27B`), external **Brain APIs** (`Ollama`, `LM Studio`, `Google Gemini`, `Anthropic Claude`, `OpenAI / ChatGPT`, `GitHub Models`, `OpenRouter`), **External Voice (TTS)**, **Image Generation** (`Agent`, `OpenRouter`, `OpenAI`, `Gemini`, `Local SD / ComfyUI`), or an instant **Story Sim** engine. A core set of world, cast, scenario and data actions is also exposed to AI agents via **WebMCP**, browser/iframe API (`window.seloAI`, `postMessage`), and a stdio **MCP server**.
 
 ## Agents, Tools, WebMCP & Stdio MCP
 
@@ -24,7 +24,7 @@ Every tool runs through one host, `src/api/seloToolRegistry.ts`: the authoring t
 - **World Editor (`WorldEditorView`)**: worlds are authored as places, not tile grids: a generator recipe (settings from its schema, a seed with a dice) plus hand edits kept on top, so a reroll keeps your work. Paint ground, place, move and cut features, name places and start points, see where people cannot walk, undo and redo. Tile maps can be turned into places. Houses, the well and the hearth are solid wherever they are drawn, roof included, and a turned building blocks the cells it covers turned (`walkabilityFor` in `src/world/worldScene.ts`); elsewhere a scene converted from a tile map keeps its old walkability. Replaces the old Level Editor and Tapestry Studio.
 - **Characters (`CharacterEditorView`, `FigureAppearance`)**: persona, voice and the procedural figure: a seed draws every trait, any trait can be chosen by hand (headdress or hat, skirt and pattern, thread colours, sleeves, hair, arms, skin, resting face), and a new seed keeps your choices; a full portrait and the five moods preview it.
 - **AI & Voice Monitor (`MonitorView`)**: Load/unload WebGPU brains (`LFM3-Omni-2B-GGUF` default, `LFM3-1.7B-ONNX`, `MiniCPM5-2B`, `Bonsai-2 27B`), configure Ollama / LM Studio endpoints, inspect `<think>` / `<thought>` / Scribe settings, test mic STT + 24 kHz PCM streaming TTS, and monitor live telemetry.
-- **Help & Guides (`AssetGuideView`, `WelcomeGuide`)**: a Welcome part for someone new (what SeloAI is, loading a voice and a brain, the screen, taking part, Spinner, saving; with a narrated guided tour) and Make your own story (world, characters, story files, templates, assistant prompts).
+- **Help & Guides (`AssetGuideView`, `WelcomeGuide`)**: a Welcome part for someone new (what seloai is, loading a voice and a brain, the screen, taking part, Spinner, saving; with a narrated guided tour) and Make your own story (world, characters, story files, templates, assistant prompts).
 
 ## World, Story & Data Portability
 

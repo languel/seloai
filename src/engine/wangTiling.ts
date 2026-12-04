@@ -1,5 +1,5 @@
 /**
- * Wang Tiling Engine for SeloAI.
+ * Wang Tiling Engine for seloai.
  *
  * Supports both:
  *  1) 4-Edge Wang Sets (N=1, E=2, S=4, W=8 -> 16 tiles, indices 0..15)

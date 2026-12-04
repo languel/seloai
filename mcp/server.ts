@@ -1,5 +1,5 @@
 /**
- * SeloAI Model Context Protocol (MCP) stdio server.
+ * seloai Model Context Protocol (MCP) stdio server.
  *
  * Tool calls go to a live browser tab when the Vite dev server's bridge is reachable
  * (SELOAI_BRIDGE_URL, default http://localhost:5173/__seloai_bridge/call). Otherwise they
@@ -109,8 +109,8 @@ async function handleRpc(message: any): Promise<any> {
         resources: [
           { uri: 'seloai://guide', name: 'How to make a world with someone', mimeType: 'text/markdown' },
           { uri: 'seloai://story', name: 'The current story, as Markdown', mimeType: 'text/markdown' },
-          { uri: 'seloai://state', name: 'SeloAI World State', mimeType: 'application/json' },
-          { uri: 'seloai://tools', name: 'SeloAI Tool Schemas', mimeType: 'application/json' },
+          { uri: 'seloai://state', name: 'seloai World State', mimeType: 'application/json' },
+          { uri: 'seloai://tools', name: 'seloai Tool Schemas', mimeType: 'application/json' },
         ],
       },
     };

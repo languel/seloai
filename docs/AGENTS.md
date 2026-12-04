@@ -1,6 +1,6 @@
-# Driving SeloAI with an agent
+# Driving seloai with an agent
 
-SeloAI can be built and run entirely by an agent: a new place, its people, what is going on,
+seloai can be built and run entirely by an agent: a new place, its people, what is going on,
 and then the story itself. The same tools are offered three ways.
 
 ## The tools
@@ -87,16 +87,16 @@ Everything a person does with the interface is a tool too (`src/api/uiTools.ts`,
 | `draw` / `clear_drawings` | Arrows, rings, boxes, underlines, dots and labels in a running stitch, on a character (follows them), a place, a point, or a part of the interface |
 | `narrate` | Says a line in the Traveler's voice with a caption, and waits until it is said |
 | `perform` | Runs a whole script of these with waits in between, in the background; the world holds still while it runs (`world: "running"` to keep it going); `performance_status`, `stop_performance` |
-| `guided_tour` | Starts a built-in narrated tour (`welcome`: what SeloAI is, loading a voice and a brain, how to use it), with a Stop button and Escape. Tours live in `src/app/guidedTours.ts` and never change the world or a setting |
+| `guided_tour` | Starts a built-in narrated tour (`welcome`: what seloai is, loading a voice and a brain, how to use it), with a Stop button and Escape. Tours live in `src/app/guidedTours.ts` and never change the world or a setting |
 | `mixer` | Levels for the characters' voices, the narrator, the guide (walkthrough narration), the music and master, 0 to 1 or off/half/on, with `fade_seconds`; `mode` sets a whole listening mode: story, chatty, chronicle, village (village life) or ambient (only music and people at their work). The Sound panel shows the same mixer |
 | `music` | The village band (tapan, gaida, kaval), scored live to the story. With no arguments, what is playing and why. Direct it with `mood` (pastoral, lament, mystery, dread, tension, joy, festive, triumph), `intensity` (0 a drone, 0.3 a free-rhythm kaval, 0.5 a slow dance, 1 a wild horo), `dance` (free, bavno, pravo, paidushko, lesnoto, rachenitsa, daychovo, kopanitsa), `lead` (kaval, gaida), `urgent`, `hold_seconds`; what you leave out still follows the story. `action`: on, off, release (the story leads again); `listen`: scribe (default: the Scribe's model names the mood of the moment when one is loaded) or words (word lists only); `ambience`, `between`, `song` (how much of each part of the music, 0 to 1: the drone and soft tapan always underneath; motifs around the lines, and the band's answer after a passage of the Scribe, for which the story pauses; the band in full while no one speaks); `tone` (the band's sound: per instrument `level`, `breath`, `character` from 0 synth to 1 gritty; the drone's `voicing`, `movement`, `beating`; `ambience` reverb, room, echo; or `preset`: village, synthfolk, gritty, mountain) |
-| `export_performance` | Saves one playable HTML file: the world (no keys, no conversations) and the script. It opens SeloAI online in player mode (`?player`, which saves nothing) behind a Play card; `app_url` points it elsewhere |
+| `export_performance` | Saves one playable HTML file: the world (no keys, no conversations) and the script. It opens seloai online in player mode (`?player`, which saves nothing) behind a Play card; `app_url` points it elsewhere |
 | `start_recording` / `stop_recording` | Records to a video, MP4 where the browser records it natively (WebM elsewhere): `world` (the canvas, at once) or `app` (the whole tab with panels, pointer and sound; the person clicks Start on a card, which the browser requires) |
 
 A walkthrough, for example:
 
 ```json
-{ "name": "Tour of SeloAI", "record": "app", "steps": [
+{ "name": "Tour of seloai", "record": "app", "steps": [
   { "narrate": "Welcome to Zmeyovo. Let me show you around." },
   { "ui_action": { "action": "camera", "focus": "the whole map" } },
   { "draw": { "shapes": [{ "shape": "arrow", "at": "Lamia", "text": "The Lamia guards the well", "seconds": 6 }] } },
