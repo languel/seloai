@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "assets:balkan": "node --experimental-strip-types scripts/generateBalkanMythAssets.mjs",
-    "sim:headless": "vite-node scripts/headless-run.ts"
+    "sim:headless": "vite-node scripts/headless-run.ts",
+    "export:showcase": "vite-node scripts/export-showcase.ts --"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

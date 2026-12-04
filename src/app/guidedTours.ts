@@ -1,6 +1,6 @@
 /**
  * The built-in guided tours: narrated walkthroughs of SeloAI, run as performances (see `perform`
- * in uiTools.ts) with the pointer, stitched drawings and the Traveler's voice. A tour holds the
+ * in uiTools.ts) with the pointer, stitched drawings and the guide's voice (Freya, on the light voice). A tour holds the
  * village still while it runs and can be stopped at any time (its Stop button, or Escape).
  *
  * Steps are made for the world that is open, so the tour can point at a real character and a
@@ -137,4 +137,49 @@ const welcome: GuidedTour = {
   },
 };
 
-export const GUIDED_TOURS: GuidedTour[] = [welcome];
+/**
+ * For a showcase, an exhibition or a festival screen: a short word on what seloai is, then the
+ * story itself, with the camera following it. It points at no buttons.
+ */
+const showcase: GuidedTour = {
+  id: 'showcase',
+  title: 'seloai, in a minute',
+  minutes: 1.5,
+  steps: ({ cast, map }) => {
+    const zmeyovo = /^zmeyovo/i.test(map.name ?? '');
+    const people = cast.filter((c) => c.id !== 'narrator' && c.role !== 'Traveler' && c.id !== 'player');
+    const lamia = people.find((c) => c.id === 'lamia');
+    const someone = lamia ?? people[0];
+    return [
+      view('village'),
+      { clear_drawings: {} },
+      { ui_action: { action: 'camera', focus: 'the whole map', move: 'glide' } },
+      { narrate: 'This is seloai, an environment for social simulation and storytelling. It runs entirely in a web browser.' },
+      { narrate: 'A small language model, running on this computer, plays every character. A story engine decides who meets and what follows, and a folk band composes the music live from the mood of the story.' },
+      { narrate: 'The world is sewn like folk embroidery, and all of it is made in code: the houses, the river, the stitches and the songs.' },
+      { narrate: 'Nothing is scripted. You set up a place, its people and a situation, let it run, step in when you like, and watch what comes of it.' },
+      ...(someone
+        ? [
+            { ui_action: { action: 'camera', focus: someone.name, zoom: 2.2, follow: false } },
+            arrow(someone.name, someone.role ? `${someone.name}, ${someone.role}` : someone.name, 9),
+            {
+              narrate: zmeyovo && lamia
+                ? 'This is Zmeyovo. A drought has come, and the Lamia, a serpent, has coiled around the village well. She will not let the water go without a sacrifice.'
+                : `This is ${map.name || 'the village'}, and this is ${someone.name}.`,
+            },
+          ]
+        : []),
+      { ui_action: { action: 'camera', focus: 'the whole map', move: 'glide' } },
+      {
+        narrate: people.length > 1
+          ? `${people.length} people live through it, and each wants something different. Let us listen.`
+          : 'Let us listen.',
+      },
+      { clear_drawings: {} },
+      { ui_action: { action: 'story_camera', on: true } },
+      { ui_action: { action: 'play' } },
+    ];
+  },
+};
+
+export const GUIDED_TOURS: GuidedTour[] = [showcase, welcome];

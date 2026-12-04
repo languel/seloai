@@ -43,4 +43,8 @@ export const ZMEYOVO_EDITS: SceneEdit[] = [
   // (2026-12-04) The house on the right drawn bigger, the one at the top smaller.
   { op: 'houseSize', id: 'house-35-16', size: 1.4 },
   { op: 'houseSize', id: 'house-34-5', size: 1.1 },
+  // Bigger, it would cross the lane beside it, so it steps off the lane, and the tree of life
+  // that stood on the lane goes to its other side.
+  { op: 'move', id: 'house-35-16', x: 37, y: 16 },
+  { op: 'move', id: 'tree-34-11', x: 31, y: 11 },
 ];

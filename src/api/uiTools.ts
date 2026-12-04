@@ -2,11 +2,12 @@
  * Driving the app the way a person does, and putting on a performance: every control (views,
  * the side panel, the camera, what is shown, play and pause), a virtual pointer that clicks
  * buttons and opens menus by name, drawings over the world and the interface, narration in
- * the Traveler's voice with a caption, scripted performances made of all of these with waits
+ * the guide's voice (Freya) with a caption, scripted performances made of all of these with waits
  * between them, and recording it all to a video. Made so an agent (Spinner, or one outside
  * over MCP or WebMCP) can give a walkthrough of SeloAI, or stage a scene like a play.
  */
 import { brainRouter } from '../ai/brainRouter';
+import { lightVoice } from '../ai/lightVoice';
 import { mixerLevels, setLevel, type MixerChannel } from '../ai/mixer';
 import { MOOD_IDS, isMood } from '../music/cue';
 import { DANCES, type DanceId } from '../music/theory';
@@ -95,7 +96,7 @@ export const UI_TOOL_DEFINITIONS: SeloToolDefinition[] = [
   },
   {
     name: 'narrate',
-    description: "Say something aloud in the Traveler's voice, with a caption on screen, as a walkthrough's narrator. Waits until it has been said (unless wait is false).",
+    description: "Say something aloud as the guide (Freya, on the light voice), with a caption on screen, as a walkthrough's narrator. Waits until it has been said (unless wait is false).",
     inputSchema: obj({ text: str('What to say.'), wait: { type: 'boolean', description: 'Wait until it is said (default true).' } }, ['text']),
   },
   {
@@ -177,6 +178,7 @@ export const UI_TOOL_DEFINITIONS: SeloToolDefinition[] = [
     inputSchema: obj(
       {
         name: str('The title of the performance.'),
+        about: str('A line under the title on the Play screen (default: "A performance made in SeloAI.").'),
         steps: { type: 'array', items: { type: 'object' } },
         world: str('paused (default) or running, as for perform.'),
         app_url: str('Where SeloAI is served (default: the published app).'),
@@ -188,8 +190,8 @@ export const UI_TOOL_DEFINITIONS: SeloToolDefinition[] = [
   { name: 'stop_performance', description: 'Stop the running performance (and save its recording).', inputSchema: obj({}) },
   {
     name: 'guided_tour',
-    description: 'Start one of the built-in narrated tours of SeloAI, for someone new: "welcome" (what SeloAI is, loading a voice and a brain, and how to use it). Runs in the background with a Stop button.',
-    inputSchema: obj({ tour: str('Which tour: welcome (default).') }),
+    description: 'Start one of the built-in narrated tours of SeloAI: "welcome" (for someone new: what SeloAI is, loading a voice and a brain, and how to use it) or "showcase" (for an exhibition or a festival: a minute on what the project is, then the story plays). Runs in the background with a Stop button.',
+    inputSchema: obj({ tour: str('Which tour: welcome (default) or showcase.') }),
   },
   {
     name: 'start_recording',
@@ -257,31 +259,43 @@ async function pointerTarget(target: string, host: UiHost, on?: string): Promise
   }
 }
 
-function traveler(host: UiHost): VillagerConfig {
+/** The light voice's voice for the guide who narrates tours and performances. */
+export const GUIDE_PHONON_VOICE = 'Freya';
+
+/** The guide: speaks tours and performances in Freya's voice on the light voice. */
+function guide(host: UiHost): VillagerConfig {
   const s = host.settings();
   return {
-    id: host.sim.player.id,
-    name: host.sim.player.name,
-    role: 'Traveler',
+    id: 'guide',
+    name: 'Guide',
+    role: 'Guide',
     spritesheetId: 'custom',
     accentColor: '#3b5b8c',
     identity: '',
     plan: '',
     voiceStyle: '',
-    voice: s.playerVoice,
+    voice: { ...s.playerVoice, gender: 'female', language: 'British English', phonon: { voice: GUIDE_PHONON_VOICE } },
     homeTile: { x: 0, y: 0 },
     speed: 0,
   };
 }
 
-/** Says a line in the Traveler's voice with a caption; resolves once it has been said and read. */
+/** Loads the light voice for the guide, once; a failed load leaves the other voices to speak. */
+let guideVoiceLoad: Promise<void> | null = null;
+export function loadGuideVoice(): Promise<void> {
+  guideVoiceLoad ??= lightVoice.load().catch(() => undefined);
+  return guideVoiceLoad;
+}
+
+/** Says a line in the guide's voice with a caption; resolves once it has been said and read. */
 async function narrate(text: string, host: UiHost): Promise<void> {
   const clean = text.trim();
   if (!clean) return;
-  setCaption({ speaker: host.sim.player.name || 'Traveler', text: clean });
+  await loadGuideVoice();
+  setCaption({ speaker: 'Guide', text: clean });
   const started = performance.now();
   try {
-    await brainRouter.speakLine(clean, traveler(host), host.settings(), undefined, { preview: true });
+    await brainRouter.speakLine(clean, guide(host), host.settings(), undefined, { preview: true, preferLight: true });
   } catch {
     // No voice: the caption still shows for its reading time.
   }
@@ -799,7 +813,8 @@ export async function runUiTool(name: string, args: Record<string, any>, host: U
       }
       const name = String(args.name ?? 'Performance').trim() || 'Performance';
       const project = exportProjectJson({ map: host.map(), villagers: host.cast(), modelSettings: host.settings(), conversations: [], world: host.sim.world, savedAt: Date.now() });
-      const payload: PerformancePayload = { format: 'seloai-performance', version: 1, name, project, steps, world: args.world === 'running' ? 'running' : 'paused' };
+      const about = typeof args.about === 'string' && args.about.trim() ? args.about.trim() : undefined;
+      const payload: PerformancePayload = { format: 'seloai-performance', version: 1, name, ...(about ? { about } : {}), project, steps, world: args.world === 'running' ? 'running' : 'paused' };
       const appUrl = typeof args.app_url === 'string' && args.app_url.trim() ? args.app_url.trim() : defaultAppUrl();
       const html = playerHtml(payload, appUrl);
       const file = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'performance'}.html`;
@@ -888,7 +903,7 @@ export function playerHtml(payload: PerformancePayload, appUrl: string): string 
 <iframe id="app" src="${escapeHtml(url.href)}" allow="autoplay; fullscreen" title="${title}"></iframe>
 <div id="cover"><div class="card">
   <h1>${title}</h1>
-  <p>A performance made in SeloAI.</p>
+  <p>${escapeHtml(payload.about ?? 'A performance made in SeloAI.')}</p>
   <button id="play" disabled>Loading…</button>
   <button id="look" style="display:none;margin-left:8px;border-color:#5e554a;color:#5e554a">Look around</button>
   <div id="note"></div>
@@ -923,7 +938,7 @@ export function playerHtml(payload: PerformancePayload, appUrl: string): string 
   });
   var look = document.getElementById('look');
   look.addEventListener('click', function () { cover.style.display = 'none'; });
-  setTimeout(function () { if (!ready) note.textContent = 'Waiting for SeloAI to load from ' + origin + ' (it needs a connection and a browser with WebGPU for the best voices).'; }, 8000);
+  setTimeout(function () { if (!ready) note.textContent = 'Loading SeloAI and its voice from ' + origin + ' (about 45 MB the first time; it needs a connection, and a browser with WebGPU such as Chrome for the best voices).'; }, 8000);
 })();
 </script>
 </body>

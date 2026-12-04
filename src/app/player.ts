@@ -6,11 +6,14 @@
  */
 import { seloToolHost } from '../api/seloToolRegistry';
 import { PLAYER_MODE } from './playerMode';
+import { loadGuideVoice } from '../api/uiTools';
 
 export interface PerformancePayload {
   format: 'seloai-performance';
   version: 1;
   name: string;
+  /** A line under the title on the Play screen: what this is. */
+  about?: string;
   /** A whole project export (seloai-project-v1), without secrets or conversations. */
   project: string;
   steps: unknown[];
@@ -52,7 +55,8 @@ export function startPlayerBridge(): () => void {
     if (data?.type === 'SELOAI_PLAY' && data.payload?.format === 'seloai-performance') void play(data.payload);
   };
   window.addEventListener('message', onMessage);
-  post({ type: 'SELOAI_PLAYER_READY' });
+  // The guide's voice is loaded before Play is offered, so the first line is not the browser's.
+  void loadGuideVoice().then(() => post({ type: 'SELOAI_PLAYER_READY' }));
   return () => {
     window.removeEventListener('message', onMessage);
     if (polling) clearInterval(polling);

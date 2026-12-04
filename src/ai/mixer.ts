@@ -1,7 +1,7 @@
 /**
  * A small mixer for everything the app says aloud, so a person or an agent can turn parts down,
  * mute them or fade them in: the characters' voices, the narrator (the Scribe), the guide
- * (a walkthrough's narration in the Traveler's voice) and the music (`src/music/`), each with
+ * (a walkthrough's narration, the guide) and the music (`src/music/`), each with
  * its own level, under a master.
  * Levels are remembered on this device. Every playback connects to its bus instead of the speakers; a level change ramps smoothly on
  * every audio context in use. The browser's built-in voice cannot be routed, so it takes the
@@ -41,7 +41,7 @@ export const mixerVersion = () => version;
 /** Which bus a speaker belongs on: the narrator, the Traveler (the guide), or a character. */
 export function busFor(speaker: { id: string; role?: string }): Bus {
   if (speaker.id === 'narrator') return 'narrator';
-  if (speaker.role === 'Traveler') return 'guide';
+  if (speaker.role === 'Traveler' || speaker.id === 'guide') return 'guide';
   return 'voices';
 }
 

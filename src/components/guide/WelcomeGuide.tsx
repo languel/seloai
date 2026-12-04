@@ -52,13 +52,13 @@ export function WelcomeGuide({ onNext }: { onNext: () => void }) {
   const omni = useProgress(subscribeOmni, () => omniEngine.progress);
   const light = useProgress(subscribeLight, () => lightVoice.getProgress());
   const [tourError, setTourError] = useState('');
-  const tour = GUIDED_TOURS[0];
+  const tour = GUIDED_TOURS.find((t) => t.id === 'welcome')!;
   const otherBrain = omni.status !== 'ready' && brainRouter.isTextModelReady();
 
-  const startTour = async () => {
+  const startTour = async (id = tour.id) => {
     setTourError('');
     try {
-      await seloToolHost.callTool('guided_tour', { tour: tour.id });
+      await seloToolHost.callTool('guided_tour', { tour: id });
     } catch (err) {
       setTourError(err instanceof Error ? err.message : String(err));
     }
@@ -85,6 +85,15 @@ export function WelcomeGuide({ onNext }: { onNext: () => void }) {
           >
             <Play className="h-4 w-4" />
             Take the guided tour
+          </button>
+          <button
+            type="button"
+            onClick={() => void startTour('showcase')}
+            title="For an exhibition or a festival: a minute on what seloai is, then the story plays"
+            className="inline-flex items-center gap-1.5 rounded-sm border border-crimson px-3 py-1.5 text-[13px] font-semibold text-crimson hover:bg-crimson/5"
+          >
+            <Play className="h-4 w-4" />
+            Showcase intro
           </button>
           <span className="text-[12px] text-muted">
             About {tour.minutes} minutes, narrated. The village holds still while it runs; press <kbd>Esc</kbd> or <em>Stop tour</em> to

@@ -27,10 +27,18 @@ describe('guided tours', () => {
   });
 
   it('introduce a real character and place from the open world', () => {
-    const text = JSON.stringify(GUIDED_TOURS[0].steps({ cast, map }));
+    const text = JSON.stringify(GUIDED_TOURS.find((t) => t.id === 'welcome')!.steps({ cast, map }));
     expect(text).toContain('Baba Rada');
     expect(text).toContain('Well');
     expect(text).not.toContain('This is The Scribe');
+  });
+
+  it('opens a showcase with what seloai is, then lets the story play', () => {
+    const steps = GUIDED_TOURS.find((t) => t.id === 'showcase')!.steps({ cast, map });
+    const lines = steps.filter((s) => typeof s.narrate === 'string').map((s) => s.narrate as string);
+    expect(lines[0]).toContain('seloai');
+    expect(steps.at(-1)).toEqual({ ui_action: { action: 'play' } });
+    expect(JSON.stringify(steps)).not.toContain('pointer');
   });
 
   it('can be started by Spinner', () => {
