@@ -77,7 +77,7 @@ export function PhononVoiceControls({ villager, settings, onChange }: Props) {
             Light voice (Phonon 31M){own ? '' : ' · chosen for you'}
           </h3>
           <p className="text-[11px] text-muted">
-            Speaks when the Omni voice+brain is not loaded. Pitch, rate and warmth above apply too.
+            The light voice, the usual one. Pitch, rate and warmth above apply too.
           </p>
         </div>
         <div className="flex items-center gap-1.5">

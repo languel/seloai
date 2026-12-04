@@ -197,7 +197,7 @@ const STROLL_EVERY_MS = 6000;
 /** How long someone keeping to a place pauses between steps around it (usual), world ms. */
 const CIRCLE_PAUSE_MS = 5000;
 /** A breath between two lines of a conversation (usual talk density), world ms. */
-const LINE_BEAT_MS = 1300;
+const LINE_BEAT_MS = 650;
 /** Two people talk only side by side; from up to this far apart one walks over first. */
 const TALK_REACH = 1.8;
 const APPROACH_FROM = 6;
@@ -414,11 +414,6 @@ export class VillageSimulation {
     });
   }
 
-  /** Waits in wall time or, in reproducible runs, in simulation time. */
-  private sleep(ms: number): Promise<void> {
-    if (this.timerMode === 'wall') return new Promise((resolve) => setTimeout(resolve, ms));
-    return this.waitSimTime(ms);
-  }
 
   private resolveDueSimTimers() {
     if (this.simTimers.length === 0) return;
@@ -2233,6 +2228,8 @@ export class VillageSimulation {
       );
 
       let calledAway = false;
+      // The line still being spoken, then its breath: the next reply is written meanwhile.
+      let previous: Promise<void> = Promise.resolve();
       for (const [speakerCfg, speakerRt, partnerCfg] of turns) {
         await this.whenRunning();
         if (!this.runtimes.has(speakerCfg.id) || !this.runtimes.has(partnerCfg.id)) break;
@@ -2255,8 +2252,7 @@ export class VillageSimulation {
           );
         };
 
-        const turnStartedSimMs = this.simTimeMs;
-        await this.runVillagerSpeechTurn({
+        const { spokenLine, voiced } = await this.runVillagerSpeechTurn({
           conv,
           speakerCfg,
           speakerRt,
@@ -2268,14 +2264,17 @@ export class VillageSimulation {
           maxBubbleMs: 16000,
           restingState: 'conversing',
           resolver,
+          after: previous,
+          pipelined: true,
         });
-        const spokenLine =
-          [...conv.messages].reverse().find((m) => m.senderId === speakerCfg.id && m.kind !== 'thought')?.text ?? '';
-        await this.paceLine(spokenLine, turnStartedSimMs);
-        await this.breatheAfterLine();
-
-        await this.sleep(400);
+        const shownAtSimMs = this.simTimeMs;
+        previous = (async () => {
+          await voiced;
+          await this.paceLine(spokenLine, shownAtSimMs);
+          await this.breatheAfterLine();
+        })();
       }
+      await previous;
       await this.whenRunning();
 
       // Reflect short conversation into memory for both villagers
@@ -2729,7 +2728,14 @@ export class VillageSimulation {
     resolver: () => SpatialMix;
     speakDisplayFallback?: boolean;
     onBeforeVoice?: (spokenLine: string) => void;
-  }): Promise<void> {
+    /**
+     * The line before this one, still being spoken. The reply is written meanwhile, but shown
+     * and voiced only once that settles, so a conversation flows without long silences.
+     */
+    after?: Promise<void>;
+    /** Return as soon as the line is shown, with its voice still playing (in `voiced`). */
+    pipelined?: boolean;
+  }): Promise<{ spokenLine: string; voiced: Promise<void> }> {
     const {
       conv,
       speakerCfg,
@@ -2744,6 +2750,8 @@ export class VillageSimulation {
       resolver,
       speakDisplayFallback = false,
       onBeforeVoice,
+      after,
+      pipelined = false,
     } = opts;
 
     const streamingMsg: ChatMessage = {
@@ -2756,9 +2764,17 @@ export class VillageSimulation {
       source: 'story-sim',
     };
     const historySnapshot = conv.messages.slice();
-    this.pushConversationMessage(conv, streamingMsg);
-    conv.updatedAt = this.now();
-    this.notify(true);
+    // Shown once the line before it settles; until then the reply is only being written.
+    let shown = false;
+    const show = () => {
+      if (shown) return;
+      shown = true;
+      this.pushConversationMessage(conv, streamingMsg);
+      conv.updatedAt = this.now();
+      this.notify(true);
+    };
+    if (!after) show();
+    const gate = (after ?? Promise.resolve()).then(show, show);
 
     let rawStream = '';
     let notifiedFirstText = false;
@@ -2813,6 +2829,7 @@ export class VillageSimulation {
           const liveText = liveParsed.spoken || liveParsed.display;
           streamingMsg.text = liveText;
           streamingMsg.reasoning = liveParsed.reasoning.join('\n\n') || undefined;
+          if (!shown) return;
           if (liveText) {
             const nowChunk = this.now();
             speakerRt.currentBubble = {
@@ -2825,7 +2842,8 @@ export class VillageSimulation {
           if (isFirstText) notifiedFirstText = true;
           this.notify(isFirstText);
         },
-        onBeforeSpeak: (info) => {
+        onBeforeSpeak: async (info) => {
+          await gate;
           preAudioCommitted = true;
           const preParsed = parseDialogueAndNarration(info.text, speakerCfg.name);
           const preSpoken = preParsed.spoken || preParsed.display;
@@ -2841,6 +2859,7 @@ export class VillageSimulation {
         },
       });
 
+      await gate;
       const parsed = parseDialogueAndNarration(res.text, speakerCfg.name);
       const spokenLine = parsed.spoken || parsed.display;
 
@@ -2911,19 +2930,24 @@ export class VillageSimulation {
         );
       }
 
-      if (hearSpeech && !res.audioHandled && lineForTts) {
-        const mix = resolver();
-        if (mix.inRange) {
-          await this.mind.speakLine(lineForTts, speakerCfg, this.modelSettings, resolver);
-        }
+      // Queued now, in order; awaited here, or by the caller when pipelined.
+      const voices: Promise<void>[] = [];
+      if (hearSpeech && !res.audioHandled && lineForTts && resolver().inRange) {
+        voices.push(this.mind.speakLine(lineForTts, speakerCfg, this.modelSettings, resolver));
       }
-      if (this.modelSettings.speakReasoning && parsed.reasoning.length > 0 && speakReasoningAudio) {
-        const mix = resolver();
-        if (mix.inRange) {
-          await this.mind.speakLine(parsed.reasoning.join(' '), speakerCfg, this.modelSettings, resolver);
-        }
+      if (this.modelSettings.speakReasoning && parsed.reasoning.length > 0 && speakReasoningAudio && resolver().inRange) {
+        voices.push(this.mind.speakLine(parsed.reasoning.join(' '), speakerCfg, this.modelSettings, resolver));
       }
-      speakerRt.state = restingState;
+      const voiced = Promise.all(voices).then(
+        () => {
+          speakerRt.state = restingState;
+        },
+        () => {
+          speakerRt.state = restingState;
+        },
+      );
+      if (!pipelined) await voiced;
+      return { spokenLine, voiced };
     } catch (err) {
       if (!streamingMsg.text.trim()) {
         const idx = conv.messages.indexOf(streamingMsg);

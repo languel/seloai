@@ -9,6 +9,7 @@ import { brainRouter } from '../ai/brainRouter';
 import { DEFAULT_MODEL_SETTINGS, OMNI_SPEECH_LANGUAGES, buildNarratorConfig, buildTravelerConfig } from '../data/defaultData';
 import type { ModelSettings, VillagerVoiceProfile, VoiceGender } from '../engine/types';
 import { FigureAppearance } from './FigureAppearance';
+import { PhononVoiceControls } from './PhononVoiceControls';
 import { figureBuildFor, type WorldLook } from '../art/gameLook';
 import type { FigureKind } from '../art/figures';
 import { TTS_TEMPLATE_DEFAULT, ttsInstruction } from '../ai/voiceAccent';
@@ -258,6 +259,8 @@ export function CastPanel({ member, settings, onUpdateSettings, worldLook = 'til
             </div>
           ))}
         </div>
+
+        <PhononVoiceControls villager={cfg} settings={settings} onChange={(phonon) => setVoice({ phonon })} />
       </div>
     </div>
   );

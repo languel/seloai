@@ -1969,6 +1969,10 @@ const GREETING_LINES = [
   'A blessing on your bread today, {name}.',
 ];
 
+/** Canned lines said lately anywhere in the village, newest last. */
+const recentVillageLines: string[] = [];
+let villageLineCursor = 0;
+
 function synthesizeStorySimReply(
   villager: VillagerConfig,
   partnerName: string,
@@ -1977,11 +1981,29 @@ function synthesizeStorySimReply(
   world: WorldContext = GENERIC_WORLD_CONTEXT,
   greetings = false,
 ): string {
+  // A canned line is not said twice in the village in a while, by anyone: two talks running at
+  // once would otherwise pick the same line, only the name changed.
+  const avoid = [...avoidLines, ...recentVillageLines];
+  const callName = shortName({ name: partnerName });
+  const pick = (pool: string[], seed: number) => {
+    const start = seed + villageLineCursor++;
+    const anyFresh = pool.some((c) => !isTextTooSimilar(c, avoid, 0.52));
+    // Every line has been said lately: the one said longest ago.
+    const lastSaid = (c: string) => avoid.map((l) => isTextTooSimilar(c, [l], 0.52)).lastIndexOf(true);
+    const line =
+      anyFresh
+        ? pickFreshCandidate(pool, avoid, start)
+        : [...pool].sort((x, y) => lastSaid(x) - lastSaid(y))[0] ?? '';
+    recentVillageLines.push(line);
+    if (recentVillageLines.length > 24) recentVillageLines.shift();
+    return line;
+  };
   if (greetings) {
     const first = partnerName.split(/\s+/)[0] || partnerName;
-    const pool = GREETING_LINES.map((l) => l.replace('{name}', first)).filter((l) => !avoidLines.includes(l));
-    const pick = pool.length ? pool : GREETING_LINES.map((l) => l.replace('{name}', first));
-    return pick[(history.length + villager.name.charCodeAt(0) + avoidLines.length) % pick.length];
+    return pick(
+      GREETING_LINES.map((l) => l.replace('{name}', first)),
+      history.length + villager.name.charCodeAt(0) + avoidLines.length,
+    );
   }
   const spokenHistory = history.filter((m) => m.kind !== 'narration');
   const dmBeat = [...history].reverse().find((m) => m.kind === 'narration')?.text.toLowerCase() ?? '';
@@ -1989,63 +2011,65 @@ function synthesizeStorySimReply(
   const turn = spokenHistory.length;
   const seed = turn + villager.name.charCodeAt(0) + avoidLines.length;
   const lastTextLower = last?.text.toLowerCase() ?? '';
-  const personaLines = buildWorldLineCandidates(world, villager, partnerName, dmBeat, lastTextLower);
+  const personaLines = buildWorldLineCandidates(world, villager, callName, dmBeat, lastTextLower);
 
   // React directly to concrete DM scene hooks when opening (unless we've already used that reaction)
   if (!last) {
     const openers: string[] = [...personaLines];
     if (dmBeat.includes('key')) {
-      openers.push(`Hold on, ${partnerName}—did that brass key just drop out of nowhere, or did somebody leave it on purpose?`);
+      openers.push(`Hold on, ${callName}—did that brass key just drop out of nowhere, or did somebody leave it on purpose?`);
     }
     if (dmBeat.includes('tally') || dmBeat.includes('chalk')) {
-      openers.push(`Tell me honestly, ${partnerName}: did you draw that mark on the stone, or is someone keeping score on us?`);
+      openers.push(`Tell me honestly, ${callName}: did you draw that mark on the stone, or is someone keeping score on us?`);
     }
     if (dmBeat.includes('note') || dmBeat.includes('sleeve')) {
-      openers.push(`Don't tuck that folded paper away on my account, ${partnerName}. Who sent word without signing it?`);
+      openers.push(`Don't tuck that folded paper away on my account, ${callName}. Who sent word without signing it?`);
     }
     if (dmBeat.includes('millwheel') || dmBeat.includes('hush') || dmBeat.includes('silent')) {
-      openers.push(`Did you hear everything go dead quiet just now, ${partnerName}? Even the birds stopped mid-note.`);
+      openers.push(`Did you hear everything go dead quiet just now, ${callName}? Even the birds stopped mid-note.`);
     }
     if (dmBeat.includes('pitch') || dmBeat.includes('smoke')) {
-      openers.push(`That's juniper smoke, not ordinary hearth pine—someone down the lane is burning something they shouldn't be, ${partnerName}.`);
+      openers.push(`That's juniper smoke, not ordinary hearth pine—someone down the lane is burning something they shouldn't be, ${callName}.`);
     }
     openers.push(
-      `You look like you've been dodging half the village since morning, ${partnerName}. What are you actually up to?`,
-      `Never mind the weather, ${partnerName}—have you noticed how quiet the far gate gets after midday?`,
-      `Good timing, ${partnerName}. Let's settle this before half the square tries to guess what we're arguing about.`,
+      `You look like you've been dodging half the village since morning, ${callName}. What are you actually up to?`,
+      `Never mind the weather, ${callName}—have you noticed how quiet the far gate gets after midday?`,
+      `Good timing, ${callName}. Let's settle this before half the square tries to guess what we're arguing about.`,
     );
-    return pickFreshCandidate(openers, avoidLines, seed);
+    return pick(openers, seed);
   }
 
   const lower = lastTextLower;
   const candidates: string[] = [...personaLines];
   if (lower.includes('key') || lower.includes('lock') || lower.includes('box')) {
-    candidates.push(`If it fits the old cellar latch by the mill, we're not telling a soul until nightfall—agreed, ${partnerName}?`);
+    candidates.push(`If it fits the old cellar latch by the mill, we're not telling a soul until nightfall—agreed, ${callName}?`);
   }
   if (lower.includes('mark') || lower.includes('rumor') || lower.includes('note') || lower.includes('secret')) {
-    candidates.push(`Keep your voice down, ${partnerName}. Half of ${placeName(world)} pretends not to watch the lanes, yet every door has ears.`);
+    candidates.push(`Keep your voice down, ${callName}. Half of ${placeName(world)} pretends not to watch the lanes, yet every door has ears.`);
   }
   if (lower.includes('?')) {
     candidates.push(
-      `I wouldn't bet coin on the harmless answer, ${partnerName}—look closely at who's been hanging near the square since dawn.`,
+      `I wouldn't bet coin on the harmless answer, ${callName}—look closely at who's been hanging near the square since dawn.`,
       `Maybe, though I swear somebody shifted the lantern posts last night when the fog rolled in.`,
-      `Ask me again after sunset, ${partnerName}. Right now I'd rather see what turns up first.`,
+      `Ask me again after sunset, ${callName}. Right now I'd rather see what turns up first.`,
     );
   }
   candidates.push(
-    `Wait—say that last part again, ${partnerName}. Because if that's true, someone lied at the fire last night.`,
-    `You don't fool me for a second, ${partnerName}, though I'll play along if you watch my back near the river.`,
+    `Wait—say that last part again, ${callName}. Because if that's true, someone lied at the fire last night.`,
+    `You don't fool me for a second, ${callName}, though I'll play along if you watch my back near the river.`,
     `Make me a wager then: by dusk we'll know who stirred up that dust behind the windmill.`,
-    `Fair enough, ${partnerName}. Meet me past the hearth before everyone else wakes up—I want a straight answer next time.`,
-    `Let's drop the guesswork, ${partnerName}—walk with me past the creek and see for yourself.`,
+    `Fair enough, ${callName}. Meet me past the hearth before everyone else wakes up—I want a straight answer next time.`,
+    `Let's drop the guesswork, ${callName}—walk with me past the creek and see for yourself.`,
   );
-  return pickFreshCandidate(candidates, avoidLines, seed);
+  return pick(candidates, seed);
 }
 
 let dmNarrationCursor = 0;
 
 function resetStoryEngineState() {
   recentDmBeats.length = 0;
+  recentVillageLines.length = 0;
+  villageLineCursor = 0;
   dmBeatCursor = 0;
   dmNarrationCursor = 0;
 }

@@ -73,16 +73,17 @@ describe('the director camera', () => {
       { id: 'a', x: 20, y: 20, moving: false, conversationId: 'c1', line },
       { id: 'b', x: 26, y: 20, moving: false, conversationId: 'c1' },
     ];
-    run(d, 0, 12, actors);
+    const T = 2 * MIN_SHOT + 2;
+    run(d, 0, T, actors);
     expect(d.current!.kind).toBe('two-shot');
     line = 'Who poisoned the well, and why did you stand there and watch it happen without a word?';
-    run(d, 12.1, 12.3, actors);
+    run(d, T + 0.1, T + 0.3, actors);
     expect(d.current!.kind).toBe('close');
     expect(d.current!.pace).toBe('slow');
     expect(d.current!.actors).toEqual(['a']);
     expect(d.current!.rect.w).toBeLessThan(12);
     line = undefined;
-    run(d, 12.4, 20, actors);
+    run(d, T + 0.4, T + 8, actors);
     expect(d.current!.kind).toBe('two-shot');
   });
 
@@ -93,9 +94,9 @@ describe('the director camera', () => {
       { id: 'a', x: 20, y: 20, moving: false, conversationId: 'c1', line, lineId: line ? 'l1' : undefined },
       { id: 'b', x: 26, y: 20, moving: false, conversationId: 'c1' },
     ];
-    run(d, 0, 6, actors);
+    run(d, 0, 2 * MIN_SHOT + 2, actors);
     const words = 'Did you leave the scarlet thread by the well, knowing full well what she would do with it?'.split(' ');
-    let t = 6;
+    let t = 2 * MIN_SHOT + 2;
     for (let i = 1; i <= words.length; i++) {
       line = words.slice(0, i).join(' ');
       run(d, t, t + 0.2, actors);
@@ -173,7 +174,7 @@ describe('time on a subject', () => {
       { id: 'c', x: 40, y: 30, moving: false, conversationId: 'c2', line: 'Yes.' },
       { id: 'd', x: 43, y: 30, moving: false, conversationId: 'c2' },
     ];
-    run(d, 0, 50, actors);
+    run(d, 0, MIN_SHOT + MAX_SHOT + 10, actors);
     expect(new Set(d.history.map((s) => s.subject)).has('talk:c2')).toBe(true);
   });
 
@@ -185,11 +186,12 @@ describe('time on a subject', () => {
       { id: 'a', x: ax, y: 20, moving: false, conversationId: 'c1', line },
       { id: 'b', x: 26, y: 20, moving: false, conversationId: 'c1' },
     ];
-    run(d, 0, 6, actors);
+    const T = MIN_SHOT + 1;
+    run(d, 0, T, actors);
     const held = d.current!.rect;
     ax = 20.6;
     line = 'Who is there?';
-    run(d, 6.1, 9, actors);
+    run(d, T + 0.1, T + 3, actors);
     expect(d.current!.kind).toBe('two-shot');
     expect(d.current!.rect).toEqual(held);
   });
@@ -203,13 +205,14 @@ describe('time on a subject', () => {
       { id: 'b', x: 26, y: 20, moving: false, conversationId: 'c1' },
       { id: 'c', x: 40, y: 8, moving: false },
     ];
-    run(d, 0, 6, actors);
+    const T = MIN_SHOT + 1;
+    run(d, 0, T, actors);
     line = 'Marin was at the hearth all night.';
-    run(d, 6.1, 6.3, actors);
+    run(d, T + 0.1, T + 0.3, actors);
     expect(d.current!.kind).toBe('reaction');
     expect(d.current!.actors).toEqual(['c']);
     expect(d.current!.cut).toBe(true);
-    run(d, 6.4, 10, actors);
+    run(d, T + 0.4, T + 4, actors);
     expect(d.current!.kind).toBe('two-shot');
   });
 });

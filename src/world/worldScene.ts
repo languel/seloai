@@ -9,6 +9,7 @@
  * the new seed did not build) is skipped and reported, not lost.
  */
 import { withAmbience } from '../art/ambient';
+import { houseCover } from '../art/sceneArt';
 import type { BuildingVariant, FeatureKind, HouseLook, PatchKind, PatternMark, SceneFeature, SceneLayer, SceneModel, Terrain } from '../art/scene';
 import type { Ink } from '../art/shapes';
 import { mergePlots, plotInk, pointInPolygon, rasterizePatches, splitPlot } from './patchworkVillage';
@@ -30,6 +31,8 @@ export type SceneEdit =
   | { op: 'move'; id: string; x: number; y: number }
   /** Turn a feature about the centre of its footprint (radians, absolute). */
   | { op: 'rotate'; id: string; angle: number }
+  /** A house standing upright, roof up, or (false) turned to face its road as usual. */
+  | { op: 'upright'; id: string; upright: boolean }
   /** Move a feature to another layer. */
   | { op: 'layer'; id: string; layer: SceneLayer }
   /** A well dry or flowing (null: as its ground decides). */
@@ -163,6 +166,13 @@ function bakeSceneUncached(scene: WorldScene): BakedScene {
           model.features.push({ ...f, seed: hashString(`${f.kind}:${f.id}`) });
           touchRect(touched, f.x, f.y, f.w, f.h);
         }
+        return;
+      }
+      case 'upright': {
+        const f = model.features.find((g) => g.id === edit.id);
+        if (!f || f.kind !== 'house') return void skipped.push({ index, reason: `no house called ${edit.id} to stand up` });
+        if (edit.upright) f.upright = true;
+        else delete f.upright;
         return;
       }
       case 'wellState': {
@@ -424,14 +434,37 @@ function closePockets(grid: boolean[][]) {
   for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (!grid[x][y] && region[x * h + y] !== main) grid[x][y] = true;
 }
 
+/**
+ * The cells a house covers as drawn, which is larger than its footprint: walkers go round it
+ * rather than across its roof. Road and bridge cells under its eaves stay open, so the street
+ * is still the way past it.
+ */
+function houseCoverCells(f: SceneFeature, model: SceneModel): Array<[number, number]> {
+  const cover = houseCover(f, model);
+  if (!cover) return [];
+  const [x0, y0, x1, y1] = cover;
+  const cells: Array<[number, number]> = [];
+  // A cell counts when the house covers it from side to side, less the tips of its eaves.
+  const inset = 0.3;
+  for (let x = Math.max(0, Math.ceil(x0 + inset)); x < Math.min(model.width, Math.floor(x1 - inset)); x++) {
+    for (let y = Math.max(0, Math.ceil(y0 + inset)); y < Math.min(model.height, Math.floor(y1 - inset)); y++) {
+      const t = model.terrain[x]?.[y];
+      if (t === 'road' || t === 'bridge') continue;
+      cells.push([x, y]);
+    }
+  }
+  return cells;
+}
+
 /** Where people cannot walk, worked out from the scene (and the base grid where untouched). */
 export function walkabilityFor(baked: BakedScene): boolean[][] {
   const { model, baseBlocked, touched } = baked;
   const grid: boolean[][] = Array.from({ length: model.width }, (_, x) =>
     Array.from({ length: model.height }, (_, y) => BLOCKING_TERRAIN.has(model.terrain[x][y])),
   );
+  const solid = (f: SceneFeature) => [...blockedCells(f), ...(f.kind === 'house' ? houseCoverCells(f, model) : [])];
   for (const f of model.features) {
-    for (const [x, y] of blockedCells(f)) if (grid[x]?.[y] !== undefined) grid[x][y] = true;
+    for (const [x, y] of solid(f)) if (grid[x]?.[y] !== undefined) grid[x][y] = true;
   }
   if (baseBlocked) {
     for (let x = 0; x < model.width; x++) {
@@ -442,7 +475,7 @@ export function walkabilityFor(baked: BakedScene): boolean[][] {
     // Buildings stay solid even where the older grid left the ground open.
     for (const f of model.features) {
       if (!SOLID_KINDS.has(f.kind)) continue;
-      for (const [x, y] of blockedCells(f)) if (grid[x]?.[y] !== undefined) grid[x][y] = true;
+      for (const [x, y] of solid(f)) if (grid[x]?.[y] !== undefined) grid[x][y] = true;
     }
   } else {
     closePockets(grid);

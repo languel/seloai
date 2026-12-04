@@ -213,7 +213,7 @@ function hearth(feature: SceneFeature): Shape[] {
  * lies on its side with its door to the road, one above the road stands upside down.
  */
 function houseFacing(feature: SceneFeature, model?: SceneModel): number {
-  if (!model) return 0;
+  if (!model || feature.upright) return 0;
   const road = (x: number, y: number) => {
     const t = model.terrain[x]?.[y];
     return t === 'road' || t === 'bridge' ? 1 : 0;
@@ -267,6 +267,27 @@ function houseExtent(f: SceneFeature, model: SceneModel, scale: number, facing?:
   // Lying on its side, it rises away from the road it faces.
   if (rot < 0) return [f.x + f.w - H, cy - W / 2, f.x + f.w, cy + W / 2];
   return [f.x, cy - W / 2, f.x + H, cy + W / 2];
+}
+
+/** Where a house stands, on the edge of its footprint it faces, and which way it turns. */
+function turnedHouseBase(f: SceneFeature, facing: number): { base: Pt; rot: number } {
+  const cx = (f.x + f.w / 2) * U;
+  const cy = (f.y + f.h / 2) * U;
+  const halfW = (f.w * U) / 2;
+  const halfH = (f.h * U) / 2 - U * 0.12;
+  const base: Pt =
+    facing === 0 ? [cx, cy + halfH] : facing === Math.PI ? [cx, cy - halfH] : facing < 0 ? [cx + halfW - U * 0.12, cy] : [cx - halfW + U * 0.12, cy];
+  return { base, rot: facing };
+}
+
+/**
+ * What a house covers on the cloth, in cells (x0, y0, x1, y1), drawn as it is in this world:
+ * its fitted size and facing. Null where houses are drawn on their plots (a patchwork).
+ */
+export function houseCover(f: SceneFeature, model: SceneModel): [number, number, number, number] | null {
+  if (f.kind !== 'house' || model.patches) return null;
+  const fit = fittedHouses(model).get(f);
+  return houseExtent(f, model, fit?.scale ?? houseScaleOf(model), fit?.facing);
 }
 
 const fittedCache = new WeakMap<SceneModel, Map<SceneFeature, { scale: number; facing?: number }>>();
@@ -389,12 +410,7 @@ function featureShapes(feature: SceneFeature, refs: PatternReference[], model?: 
         const h = (feature.variant ? U * (tall ? 3.6 : feature.variant === 'long' || feature.variant === 'barn' ? 2.6 : 3) : feature.h * U * 0.92 * HOUSE_SCALE) * hs;
         const { grid, cell } = stitchedHouse(feature.variant ?? 'folk', w, h, feature.seed, U);
         if (look === 'stitched-turned' && model) {
-          const rot = fit?.facing ?? houseFacing(feature, model);
-          const cx = (feature.x + feature.w / 2) * U;
-          const cy = (feature.y + feature.h / 2) * U;
-          const halfW = (feature.w * U) / 2;
-          const halfH = (feature.h * U) / 2 - U * 0.12;
-          const base: Pt = rot === 0 ? [cx, cy + halfH] : rot === Math.PI ? [cx, cy - halfH] : rot < 0 ? [cx + halfW - U * 0.12, cy] : [cx - halfW + U * 0.12, cy];
+          const { base, rot } = turnedHouseBase(feature, fit?.facing ?? houseFacing(feature, model));
           const half = (grid.h * cell) / 2;
           return place([motifShape(grid, cell)], { dx: base[0] + Math.sin(rot) * half, dy: base[1] - Math.cos(rot) * half, rot });
         }
@@ -409,12 +425,7 @@ function featureShapes(feature: SceneFeature, refs: PatternReference[], model?: 
       }
     {
       // Stand the house on the edge of its footprint that faces the road, turned to face it.
-      const rot = fit?.facing ?? houseFacing(feature, model);
-      const cx = (feature.x + feature.w / 2) * U;
-      const cy = (feature.y + feature.h / 2) * U;
-      const halfW = (feature.w * U) / 2;
-      const halfH = (feature.h * U) / 2 - U * 0.12;
-      const base: Pt = rot === 0 ? [cx, cy + halfH] : rot === Math.PI ? [cx, cy - halfH] : rot < 0 ? [cx + halfW - U * 0.12, cy] : [cx - halfW + U * 0.12, cy];
+      const { base, rot } = turnedHouseBase(feature, fit?.facing ?? houseFacing(feature, model));
       return place(house(feature, refs, hs), { dx: base[0], dy: base[1], rot });
     }
     }

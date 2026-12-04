@@ -152,6 +152,8 @@ function describeEdit(edit: SceneEdit): string {
       return `Merged plots ${edit.a} and ${edit.b}`;
     case 'splitPlot':
       return `Split plot ${edit.id}`;
+    case 'upright':
+      return edit.upright ? `Stood ${edit.id} upright` : `Turned ${edit.id} to its road`;
     case 'rotate':
       return `Turned ${edit.id} to ${Math.round((edit.angle * 180) / Math.PI)}°`;
     case 'layer':
@@ -1479,6 +1481,17 @@ export default function WorldEditorView({ map, look, dispatch, canUndo, canRedo,
               {selected.angle ? (
                 <button type="button" className="glyph-button rounded-sm px-1.5 py-0.5" onClick={() => turn(selected, 0)}>
                   Upright
+                </button>
+              ) : null}
+              {selected.kind === 'house' ? (
+                <button
+                  type="button"
+                  aria-pressed={Boolean(selected.upright)}
+                  title={selected.upright ? 'Turn the house to face the road beside it' : 'Stand the house upright, roof up, whatever road is beside it'}
+                  className="glyph-button rounded-sm px-1.5 py-0.5"
+                  onClick={() => edit({ op: 'upright', id: selected.id!, upright: !selected.upright }, selected.upright ? 'Turn house to its road' : 'Stand house upright')}
+                >
+                  {selected.upright ? 'Face road' : 'Stand up'}
                 </button>
               ) : null}
             </div>

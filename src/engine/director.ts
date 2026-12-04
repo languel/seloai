@@ -69,21 +69,21 @@ export interface Shot {
 }
 
 /** Shortest and longest a shot is held, in seconds. */
-export const MIN_SHOT = 5;
-export const MAX_SHOT = 24;
+export const MIN_SHOT = 9;
+export const MAX_SHOT = 45;
 /** A slow push in on a dramatic line is held this long, and allowed this often. */
 const CLOSE_HOLD = 6;
-const CLOSE_EVERY = 25;
+const CLOSE_EVERY = 70;
 /** A cutaway to someone named in a line, and how often one is allowed. */
 const CUTAWAY_HOLD = 2.6;
-const CUTAWAY_EVERY = 30;
+const CUTAWAY_EVERY = 90;
 /** A slow pull back during a long conversation: how long in before, how long held. */
-const PULL_AFTER = 30;
+const PULL_AFTER = 75;
 const PULL_HOLD = 9;
-const LULL_ESTABLISH = 60;
+const LULL_ESTABLISH = 90;
 /** How long a wide shot of one place is held before the next place, when nothing is happening. */
-const ESTABLISH_HOLD = 14;
-const RECENT = 12;
+const ESTABLISH_HOLD = 22;
+const RECENT = 25;
 /** A frame is kept while its people stay this far inside it (a share of its size from each edge). */
 const SAFE_MARGIN = 0.12;
 
@@ -228,7 +228,7 @@ export class Director {
       x1 += (tight ? 2 : 3.5) * pad;
       y0 -= (tight ? 3.2 : 4.5) * pad;
       y1 += (tight ? 1.2 : 2) * pad;
-      minW = tight ? 7 : loose ? 22 : kind === 'follow' ? 13 : 12;
+      minW = tight ? 9 : loose ? 20 : kind === 'follow' ? 13 : 12;
     }
     let w = Math.max(minW, x1 - x0);
     let h = y1 - y0;
@@ -323,8 +323,12 @@ export class Director {
       .sort((a, b) => b.score - a.score);
     const best = others[0];
     const myScore = mine?.score ?? 0;
-    const tooLong = cur.kind === 'establishing' ? elapsed >= ESTABLISH_HOLD : onSubject >= MAX_SHOT;
-    const better = best && onSubject >= MIN_SHOT && best.score > myScore * 1.25 + 0.5;
+    // A conversation still going is not left just because it has run long: only for one about
+    // as strong. Another subject has to be clearly stronger to take the camera, so two talks
+    // side by side do not trade the camera every time one of them speaks.
+    const tooLong =
+      cur.kind === 'establishing' ? elapsed >= ESTABLISH_HOLD : onSubject >= MAX_SHOT && (!best || best.score >= myScore - 1);
+    const better = best && onSubject >= MIN_SHOT && best.score > myScore * 1.4 + 1;
     // Change between lines, not in the middle of one, unless the subject has run long.
     const canCut = !midLine || onSubject >= MAX_SHOT + 3;
     if (best && (!valid || (canCut && (tooLong || better)))) {

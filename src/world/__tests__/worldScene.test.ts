@@ -1,3 +1,5 @@
+import { houseCover } from '../../art/sceneArt';
+import { createZmeyovoDemoMap } from '../packs/zmeyovo';
 import { describe, expect, it } from 'vitest';
 import { findPath } from '../../engine/pathfinding';
 import { applyCommand } from '../commands';
@@ -89,6 +91,9 @@ describe('worlds authored as scenes', () => {
       for (const f of world.model.features) {
         if (f.kind !== 'house' && f.kind !== 'well' && f.kind !== 'hearth') continue;
         for (let x = Math.floor(f.x) - 1; x <= Math.ceil(f.x + f.w); x++) for (let y = Math.floor(f.y) - 1; y <= Math.ceil(f.y + f.h); y++) solid.add(`${x},${y}`);
+        // A house is solid as far as it is drawn, beyond its footprint.
+        const cover = houseCover(f, world.model);
+        if (cover) for (let x = Math.floor(cover[0]); x <= Math.ceil(cover[2]); x++) for (let y = Math.floor(cover[1]); y <= Math.ceil(cover[3]); y++) solid.add(`${x},${y}`);
       }
       // Everywhere away from buildings the old grid is kept exactly; buildings are never walkable.
       for (let x = 0; x < map.width; x++) {
@@ -309,5 +314,24 @@ describe('the well', () => {
     expect(wellIsDry(flowing.features.find((f) => f.id === well.id)!, flowing)).toBe(false);
     const back = bakeScene({ recipe, edits: [{ op: 'wellState', id: well.id!, state: 'flowing' }, { op: 'wellState', id: well.id!, state: null }] }).model;
     expect(wellIsDry(back.features.find((f) => f.id === well.id)!, back)).toBe(true);
+  });
+});
+
+describe('houses drawn larger than their footprint', () => {
+  it('are solid as far as they are drawn, roads under the eaves excepted, and can stand upright', () => {
+    const map = createZmeyovoDemoMap();
+    const model = bakeScene(map.scene!).model;
+    const big = model.features.find((f) => f.id === 'house-35-16')!;
+    expect(big.upright).toBe(true);
+    const [x0, y0, x1, y1] = houseCover(big, model)!;
+    for (let x = Math.ceil(x0 + 0.3); x < Math.floor(x1 - 0.3); x++) {
+      for (let y = Math.ceil(y0 + 0.3); y < Math.floor(y1 - 0.3); y++) {
+        const t = model.terrain[x][y];
+        expect(map.collisionGrid[x][y], `${x},${y}`).toBe(t !== 'road' && t !== 'bridge' ? true : map.collisionGrid[x][y]);
+      }
+    }
+    for (let x = big.x; x < big.x + big.w; x++) for (let y = big.y; y < big.y + big.h; y++) expect(map.collisionGrid[x][y]).toBe(true);
+    const unflipped = bakeScene({ ...map.scene!, edits: [...map.scene!.edits, { op: 'upright', id: 'house-35-16', upright: false }] }).model;
+    expect(unflipped.features.find((f) => f.id === 'house-35-16')!.upright).toBeUndefined();
   });
 });

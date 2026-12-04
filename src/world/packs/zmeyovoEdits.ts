@@ -1,8 +1,9 @@
 /**
  * The owner's hand edits that make the demo Zmeyovo (2026-11-17): the herb house turned to
  * face its lane, a few trees cleared from the top so the middle stays open, a flower and
- * sunflower garden by the southern lane, and a grove in the corner. They are applied on top
- * of the authored tile map, frozen into a place, so the map itself stays in code.
+ * sunflower garden by the southern lane, a grove in the corner, and (2026-12-04) the big
+ * house stood upright like the others. They are applied on top of the authored tile map, frozen into a place, so
+ * the map itself stays in code.
  */
 import type { SceneEdit } from '../worldScene';
 
@@ -37,4 +38,6 @@ export const ZMEYOVO_EDITS: SceneEdit[] = [
   { op: 'remove', id: 'pine-30-2' },
   { op: 'remove', id: 'tree-44-30' },
   { op: 'place', feature: { id: 'my-grove-1', kind: 'grove', x: 42, y: 31, w: 1, h: 2 } },
+  // The big house by the lane stands upright, roof up, as the other houses do.
+  { op: 'upright', id: 'house-35-16', upright: true },
 ];

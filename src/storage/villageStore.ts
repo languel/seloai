@@ -1,5 +1,6 @@
 import { storyPackFromMarkdown } from '../world/storyText';
 import { withSceneWalkability } from '../world/worldScene';
+import { createZmeyovoDemoMap } from '../world/packs/zmeyovo';
 import { PLAYER_MODE } from '../app/playerMode';
 import { normalizeWorldContext } from '../world/worldContext';
 import { DEFAULT_WORLD_PACK_ID, WORLD_PACKS, findWorldPack, inferWorldContext, withBundledTileMeanings } from '../world/packs';
@@ -169,6 +170,17 @@ function withPackFigure(villager: VillagerConfig): VillagerConfig {
   return match ? { ...villager, figure: structuredClone(match.figure) } : villager;
 }
 
+/**
+ * Zmeyovo is kept in code: a saved copy of it (its map, with any hand edits) gives way to the
+ * current one on load, so the village is always the one shipped. Other worlds load as saved.
+ */
+export function withCurrentZmeyovo(map: VillageMap): VillageMap {
+  const current = createZmeyovoDemoMap();
+  // Saves may drop the tileset address, so it is known by its name and size.
+  const isZmeyovo = Boolean(map.name?.startsWith('Zmeyovo')) && map.width === current.width && map.height === current.height;
+  return isZmeyovo ? current : map;
+}
+
 export async function loadPersistedState(): Promise<PersistedVillageState> {
   try {
     const stored = await idbGet<Partial<PersistedVillageState>>('village_v1');
@@ -190,7 +202,7 @@ export async function loadPersistedState(): Promise<PersistedVillageState> {
           : DEFAULT_MODEL_SETTINGS.proximityRadiusTiles;
       const oldVoices = (stored.voicesVersion ?? 1) < CAST_VOICES_VERSION;
       return {
-        map: withSceneWalkability(withBundledTileMeanings(stored.map)),
+        map: withCurrentZmeyovo(withSceneWalkability(withBundledTileMeanings(stored.map))),
         villagers: stored.villagers
           .map(ensureVillagerSprite)
           .map(withPackFigure)
