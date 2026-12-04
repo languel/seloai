@@ -40,4 +40,7 @@ export const ZMEYOVO_EDITS: SceneEdit[] = [
   { op: 'place', feature: { id: 'my-grove-1', kind: 'grove', x: 42, y: 31, w: 1, h: 2 } },
   // The big house by the lane stands upright, roof up, as the other houses do.
   { op: 'upright', id: 'house-35-16', upright: true },
+  // (2026-12-04) The house on the right drawn bigger, the one at the top smaller.
+  { op: 'houseSize', id: 'house-35-16', size: 1.4 },
+  { op: 'houseSize', id: 'house-34-5', size: 1.1 },
 ];

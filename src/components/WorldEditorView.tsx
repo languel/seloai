@@ -154,6 +154,8 @@ function describeEdit(edit: SceneEdit): string {
       return `Split plot ${edit.id}`;
     case 'upright':
       return edit.upright ? `Stood ${edit.id} upright` : `Turned ${edit.id} to its road`;
+    case 'houseSize':
+      return edit.size ? `Sized ${edit.id} to ${edit.size.toFixed(2)}` : `Fitted ${edit.id} again`;
     case 'rotate':
       return `Turned ${edit.id} to ${Math.round((edit.angle * 180) / Math.PI)}°`;
     case 'layer':
@@ -1493,6 +1495,33 @@ export default function WorldEditorView({ map, look, dispatch, canUndo, canRedo,
                 >
                   {selected.upright ? 'Face road' : 'Stand up'}
                 </button>
+              ) : null}
+              {selected.kind === 'house' ? (
+                <>
+                  <button
+                    type="button"
+                    title="Draw this house smaller"
+                    aria-label="Smaller house"
+                    className="glyph-button rounded-sm px-1.5 py-0.5"
+                    onClick={() => edit({ op: 'houseSize', id: selected.id!, size: Math.max(0.5, Math.round(((selected.size ?? 1.4) - 0.15) * 100) / 100) }, 'Smaller house')}
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    title="Draw this house larger"
+                    aria-label="Larger house"
+                    className="glyph-button rounded-sm px-1.5 py-0.5"
+                    onClick={() => edit({ op: 'houseSize', id: selected.id!, size: Math.min(4, Math.round(((selected.size ?? 1.4) + 0.15) * 100) / 100) }, 'Larger house')}
+                  >
+                    +
+                  </button>
+                  {selected.size ? (
+                    <button type="button" className="glyph-button rounded-sm px-1.5 py-0.5" title="Fit the house to the room around it again" onClick={() => edit({ op: 'houseSize', id: selected.id!, size: null }, 'Fit house again')}>
+                      Fit
+                    </button>
+                  ) : null}
+                </>
               ) : null}
             </div>
             <label className="flex items-center justify-between gap-1">

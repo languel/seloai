@@ -104,6 +104,8 @@ export interface SceneFeature {
   look?: HouseLook;
   /** For a house: stands upright on its footprint, roof up, instead of turning to the road. */
   upright?: boolean;
+  /** For a house: drawn at this size against people, instead of fitted to the room around it. */
+  size?: number;
   /** For a well: dry or flowing. Unset, a well in dry ground is dry and any other flows. */
   state?: 'dry' | 'flowing';
 }

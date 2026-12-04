@@ -342,6 +342,13 @@ export function fittedHouses(model: SceneModel): Map<SceneFeature, { scale: numb
   for (const f of ordered) {
     const mine = own.get(f)!;
     const natural = houseFacing(f, model);
+    if (f.size) {
+      // Sized by hand: drawn at that size, whatever is around it.
+      out.set(f, { scale: f.size });
+      const box = houseExtent(f, model, f.size, natural);
+      for (let x = Math.floor(box[0]); x < Math.ceil(box[2]); x++) for (let y = Math.floor(box[1]); y < Math.ceil(box[3]); y++) if (x >= 0 && y >= 0 && x < width && y < height) taken[x * height + y] = taken[x * height + y] || 3;
+      continue;
+    }
     const look = f.look ?? model.houseLook;
     const upright = look === 'stitched' || (Boolean(f.variant) && look !== 'stitched-turned');
     // A house lying on its side may stand upright instead when that crowds less.

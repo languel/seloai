@@ -581,6 +581,9 @@ export const MonitorView: React.FC<MonitorViewProps> = ({
               >
                 <PhononVoiceOptions />
               </select>
+              {settings.narratorVoice?.phonon ? null : (
+                <p className="mt-1 text-[11px] text-muted">Hugh with 40% Vyrmathrax the Ancient, the Scribe&apos;s own.</p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">

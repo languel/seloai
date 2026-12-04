@@ -538,7 +538,7 @@ export function createBalkanMythVillagers(): VillagerConfig[] {
         gender: 'female',
         language: 'Portuguese',
         pitchSemitones: -0.5,
-        speakingRate: 0.94,
+        speakingRate: 1,
         warmthDb: 1,
       },
       homeTile: { x: 24, y: 16 },

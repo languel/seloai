@@ -299,6 +299,10 @@ function checkEdit(edit: SceneEdit) {
       if (!edit.id) fail('upright needs an id.');
       if (typeof edit.upright !== 'boolean') fail('upright is true or false.');
       return;
+    case 'houseSize':
+      if (!edit.id) fail('houseSize needs an id.');
+      if (edit.size !== null && !(Number.isFinite(edit.size) && edit.size >= 0.5 && edit.size <= 4)) fail('size is from 0.5 to 4, or null to fit it again.');
+      return;
     case 'rotate':
       if (!edit.id) fail('rotate needs an id.');
       if (!Number.isFinite(edit.angle)) fail('angle must be a number of radians.');

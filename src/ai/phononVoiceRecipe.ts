@@ -87,8 +87,12 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
-/** The narrator's voice when none is set: full and close, a reader by the fire. */
-export const NARRATOR_PHONON_VOICE = 'Old Mortlake';
+/** The Scribe's voice when none is set: Hugh, soft and close, with some of Vyrmathrax's age in it. */
+export const NARRATOR_PHONON_VOICE = 'Hugh';
+export const NARRATOR_PHONON_RECIPE: PhononVoiceRecipe = {
+  voice: NARRATOR_PHONON_VOICE,
+  blend: { voice: 'Vyrmathrax the Ancient', amount: 0.4 },
+};
 
 
 /**
@@ -113,7 +117,7 @@ export function assignPhononRecipes(roster: readonly RosterEntry[]): Map<string,
   const rest = roster.filter((v) => !out.has(v.id)).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const v of rest) {
     if (v.id === 'narrator') {
-      out.set(v.id, { voice: NARRATOR_PHONON_VOICE });
+      out.set(v.id, NARRATOR_PHONON_RECIPE);
       continue;
     }
     const gender = v.voice?.gender ?? 'female';
@@ -191,7 +195,7 @@ export function phononRecipeFor(v: RosterEntry): PhononVoiceRecipe {
   if (v.voice?.phonon) return v.voice.phonon;
   const fromRoster = assigned.get(v.id);
   if (fromRoster) return fromRoster;
-  if (v.id === 'narrator') return { voice: NARRATOR_PHONON_VOICE };
+  if (v.id === 'narrator') return NARRATOR_PHONON_RECIPE;
   // Not in the cast (a preview of a new character): worked out with the cast around it.
   return assignPhononRecipes([...roster.filter((x) => x.id !== v.id), v]).get(v.id) ?? { voice: everyday(v.voice?.gender ?? 'female')[0].name };
 }

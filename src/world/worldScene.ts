@@ -33,6 +33,8 @@ export type SceneEdit =
   | { op: 'rotate'; id: string; angle: number }
   /** A house standing upright, roof up, or (false) turned to face its road as usual. */
   | { op: 'upright'; id: string; upright: boolean }
+  /** A house drawn at a size of its own (against people; 2 is the usual), or (null) fitted again. */
+  | { op: 'houseSize'; id: string; size: number | null }
   /** Move a feature to another layer. */
   | { op: 'layer'; id: string; layer: SceneLayer }
   /** A well dry or flowing (null: as its ground decides). */
@@ -173,6 +175,13 @@ function bakeSceneUncached(scene: WorldScene): BakedScene {
         if (!f || f.kind !== 'house') return void skipped.push({ index, reason: `no house called ${edit.id} to stand up` });
         if (edit.upright) f.upright = true;
         else delete f.upright;
+        return;
+      }
+      case 'houseSize': {
+        const f = model.features.find((g) => g.id === edit.id);
+        if (!f || f.kind !== 'house') return void skipped.push({ index, reason: `no house called ${edit.id} to size` });
+        if (edit.size) f.size = edit.size;
+        else delete f.size;
         return;
       }
       case 'wellState': {

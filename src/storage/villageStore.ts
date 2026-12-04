@@ -66,9 +66,10 @@ export interface PersistedVillageState {
 /**
  * The default voices: 2 is the roster the owner tuned (each demo villager's accent, the Scribe
  * in Greek, the Traveler in Danish, and the voice instruction). A world saved before it gets
- * these once when loaded, for the demo characters, the Scribe and the Traveler only.
+ * these once when loaded, for the demo characters, the Scribe and the Traveler only. 3: Stoyan's
+ * light voice is Toby, the Lamia speaks at 1.0, and the Scribe is Hugh with 40% Vyrmathrax.
  */
-export const CAST_VOICES_VERSION = 2;
+export const CAST_VOICES_VERSION = 3;
 
 export interface SavedWorldSlot {
   id: string;
